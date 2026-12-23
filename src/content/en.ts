@@ -57,6 +57,7 @@ export const en: Content = {
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "The “bald hill” of Ponta Negra. In real life nobody may climb it: it has been closed since 1997 to protect the dune. Here you can." },
       dubai: { sign: "Dubai", title: "You found Dubai", body: "Not that one. This is the floating platform where Ponta Negra’s swimmers stop to rest, and that is what we call it here." },
       camp: { title: "Under the cashew tree", body: "Down the coast, in Pirangi, one cashew tree covers about 8,500 m². Guinness lists it as the largest there is. This one is smaller. Stay as long as you like." },
+      family: { title: "Angélica and Céu", body: "My wife and our dog. I love them both." },
       fort: { sign: "Forte dos Reis Magos", title: "Forte dos Reis Magos", body: "The star-shaped fort where Natal began. Work on it started on 6 January 1598, Three Kings’ Day, which is where the name comes from." },
       dromedary: { sign: "Retired", title: "A retired dromedary", body: "Dromedaries used to carry visitors over the dunes of Genipabu, up the coast. The rides ended. This one is doing nothing now, and doing it well." },
       rocket: { sign: "Barreira do Inferno", title: "Barreira do Inferno", body: "“Hell’s Barrier”: Brazil’s first rocket base, right beside Ponta Negra, launching since 1965. Step back." },
