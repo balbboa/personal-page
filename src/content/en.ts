@@ -47,6 +47,7 @@ export const en: Content = {
     look: "Look around",
     looking: "Drag to look. To hold and drive again, press “Look around”.",
     newTab: "opens in a new tab",
+    read: "Read about it below",
     help: {
       touch: "Hold the scene to drive: left or right of the middle steers. Hold near the bottom edge to reverse. Stop is at the top left.",
       keys: "Drive with the arrow keys or WASD, or hold the mouse button on the scene: left or right of the middle steers, near the bottom edge reverses. Esc stops.",
@@ -150,6 +151,7 @@ export const en: Content = {
     title: "Projects",
     more: "More projects, newest first",
     early: "Still early",
+    older: "From 2017 to 2022",
     items: [
       {
         id: "aferium",

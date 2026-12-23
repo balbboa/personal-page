@@ -47,6 +47,7 @@ export const pt: Content = {
     look: "Olhar em volta",
     looking: "Arraste para olhar. Para voltar a segurar e dirigir, aperte “Olhar em volta”.",
     newTab: "abre em nova aba",
+    read: "Leia mais abaixo",
     help: {
       touch: "Segure a cena para dirigir: à esquerda ou à direita do meio, vira. Segure perto da borda de baixo para dar ré. O botão Parar fica no alto, à esquerda.",
       keys: "Dirija com as setas ou WASD, ou segure o botão do mouse na cena: à esquerda ou à direita do meio, vira; perto da borda de baixo, dá ré. Esc para parar.",
@@ -150,6 +151,7 @@ export const pt: Content = {
     title: "Projetos",
     more: "Mais projetos, do mais novo ao mais antigo",
     early: "Ainda no começo",
+    older: "De 2017 a 2022",
     items: [
       {
         id: "aferium",

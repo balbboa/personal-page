@@ -1,15 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Card, Content } from "@/content/types";
 import type { Game } from "@/drive/game";
 import type { SignText } from "@/drive/models";
 import type { PlaceId } from "@/drive/terrain";
+import { reveal } from "./ProjectRow";
 
 type Status = "idle" | "loading" | "running" | "paused" | "failed";
-/** What a place says: on its sign, and on the card shown next to it. */
-export type Sign = Card & { sign?: string; year?: string; link?: { href: string; label: string } | null };
+/** What a place says: on its sign, and on the card shown next to it. `entry` is where this page tells it in full. */
+export type Sign = Card & { sign?: string; year?: string; link?: { href: string; label: string } | null; entry?: string };
 
 const noSubscription = () => () => {};
 const loadGame = () => import("@/drive/game");
@@ -118,6 +119,16 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
     wasHere.current = true;
     game.current?.stop();
     setStatus("paused");
+  }
+
+  /** Off to read about what the card shows: the drive waits, and the focus goes along. */
+  function leave(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    game.current?.stop();
+    wasHere.current = false;
+    reveal(event.currentTarget.hash);
+    // Later, since pausing takes this link away before the browser has followed it.
+    setTimeout(() => setStatus("paused"));
   }
 
   function fail(reason: typeof problem) {
@@ -260,7 +271,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
               </ToggleButton>
             </div>
           </div>
-          <div role="status" className={`${fade(away && driven && !card?.link)} pointer-events-none absolute bottom-4 left-4 max-w-[min(24rem,calc(100%-2rem))] sm:bottom-6 sm:left-6 [@media(max-height:30rem)]:bottom-2 [@media(max-height:30rem)]:max-w-[calc(100%-2rem)] [@media(max-height:30rem)]:text-sm`}>
+          <div role="status" className={`${fade(away && driven && !card?.link && !card?.entry)} pointer-events-none absolute bottom-4 left-4 max-w-[min(24rem,calc(100%-2rem))] sm:bottom-6 sm:left-6 [@media(max-height:30rem)]:bottom-2 [@media(max-height:30rem)]:max-w-[calc(100%-2rem)] [@media(max-height:30rem)]:text-sm`}>
             {looking && <p className="mb-2 w-fit rounded-2xl bg-petrol px-4 py-2 font-semibold text-foam">{copy.looking}</p>}
             {card && !(opening && looking) && <div key={card.title + card.body} className={`drive-card w-fit rounded-2xl bg-foam px-5 py-4 [@media(max-height:30rem)]:py-2 ${looking ? "max-sm:hidden [@media(max-height:30rem)]:hidden" : ""}`}>
               {!brief && (
@@ -273,11 +284,16 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
                 </>
               )}
               {opening && <p className={`leading-snug ${brief ? "" : "mt-2"}`}>{help}</p>}
-              {card.link && (
-                <a className="link pointer-events-auto flex min-h-11 w-fit items-center font-bold" href={card.link.href} target="_blank" rel="noopener">
-                  {card.link.label}
-                  <span className="ml-1.5 font-normal">({copy.newTab})</span>
-                </a>
+              {(card.entry || card.link) && (
+                <p className="-mb-3 flex flex-wrap gap-x-6 [@media(max-height:30rem)]:-mb-2">
+                  {card.entry && <a className="link pointer-events-auto flex min-h-11 items-center font-bold" href={card.entry} onClick={leave}>{copy.read}</a>}
+                  {card.link && (
+                    <a className="link pointer-events-auto flex min-h-11 items-center font-bold" href={card.link.href} target="_blank" rel="noopener">
+                      {card.link.label}
+                      <span className="ml-1.5 font-normal">({copy.newTab})</span>
+                    </a>
+                  )}
+                </p>
               )}
             </div>}
           </div>

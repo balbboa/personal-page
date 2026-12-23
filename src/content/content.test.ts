@@ -1,3 +1,4 @@
+import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BOTTLES, PROJECT_IDS } from "@/drive/terrain";
 import { en } from "./en";
@@ -21,6 +22,14 @@ describe("content", () => {
     expect(live.map((item) => item.id)).toEqual(["aferium", "novas", "gridelo", "pje"]);
     for (const { id, image, early } of live) expect([!!image, !!early]).toEqual([id !== "pje", false]);
     expect(content.projects.items.filter((item) => item.early).map((item) => item.id)).toEqual(["tickets"]);
+  });
+
+  it("has a small picture of every project's object on the beach", () => {
+    for (const id of PROJECT_IDS) {
+      const file = `public/objects/${id}.webp`;
+      expect(existsSync(file), file).toBe(true);
+      expect(statSync(file).size, file).toBeLessThan(15 * 1024);
+    }
   });
 
   it.each([["en", en], ["pt", pt]] as const)("%s lists projects newest first, in the order they stand on the beach", (_, content) => {
