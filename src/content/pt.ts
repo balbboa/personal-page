@@ -57,6 +57,7 @@ export const pt: Content = {
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "O cartão-postal de Ponta Negra. Na vida real ninguém pode subir: está fechado desde 1997 para proteger a duna. Aqui você pode." },
       dubai: { sign: "Dubai", title: "Você encontrou Dubai", body: "Não é aquela. É a plataforma flutuante onde os nadadores de Ponta Negra param para descansar, e é assim que a gente chama." },
       camp: { title: "Debaixo do cajueiro", body: "Descendo o litoral, em Pirangi, um único cajueiro cobre cerca de 8.500 m². O Guinness o registra como o maior que existe. Este é menor. Fique o quanto quiser." },
+      family: { title: "Angélica e Céu", body: "Minha esposa e nossa cachorrinha. Amo vocês." },
       fort: { sign: "Forte dos Reis Magos", title: "Forte dos Reis Magos", body: "O forte em forma de estrela onde Natal começou. A obra teve início em 6 de janeiro de 1598, Dia de Reis, e daí vem o nome." },
       dromedary: { sign: "Aposentado", title: "Um dromedário aposentado", body: "Dromedários levavam visitantes pelas dunas de Genipabu, no litoral norte. Os passeios acabaram. Este agora não faz nada, e faz muito bem." },
       rocket: { sign: "Barreira do Inferno", title: "Barreira do Inferno", body: "A primeira base de foguetes do Brasil, bem ao lado de Ponta Negra, com lançamentos desde 1965. Afaste-se." },

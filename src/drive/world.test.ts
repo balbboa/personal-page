@@ -1,7 +1,10 @@
 import { Frustum, InstancedMesh, Matrix4, Mesh, Sprite, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { groundHeight, isProject, laneX, PLACES, shoreX, START, WATER, WORLD, type PlaceId } from "./terrain";
+import { groundHeight, isProject, laneX, placeNear, placeOf, PLACES, shoreX, START, WATER, WORLD, type PlaceId } from "./terrain";
 import { buildScenery } from "./scenery";
+import { en } from "@/content/en";
+import { pt } from "@/content/pt";
+import { buildFamily } from "./family";
 import { createWorld, type WorldOptions } from "./world";
 
 // The physics is real; only what needs a browser is replaced.
@@ -22,12 +25,12 @@ const context = new Proxy({}, {
 vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
 vi.stubGlobal("Path2D", class {});
 
-function drive() {
+function drive({ calm = false } = {}) {
   const seen = { place: null as PlaceId | null, resting: false, drives: 0 };
   const world = createWorld({} as HTMLCanvasElement, {
     signs: Object.fromEntries(PLACES.map(({ id }) => [id, { text: "Novas Transportadoras", year: "2026" }])) as WorldOptions["signs"],
     fontFamily: "serif",
-    calm: false,
+    calm,
     onPlace: (place) => (seen.place = place),
     onRest: (resting) => (seen.resting = resting),
     onDrive: () => seen.drives++,
@@ -141,6 +144,181 @@ describe("driving", () => {
     expect(goTo(24, -146, 40, () => seen.place === "camp")).toBe(true);
     wait(8 + 8);
     expect(world.mood().evening).toBeGreaterThan(onTheBeach);
+  });
+
+  describe("Angélica and Céu, at the camp", () => {
+    const [angelica, camp] = [placeOf("family"), placeOf("camp")];
+    const visit = (calm = false) => {
+      const trip = drive({ calm });
+      const { world, seen, goTo, near } = trip;
+      const ceu = world.scene.getObjectByName("ceu")!.position;
+      /** Céu against the buggy, the fire, the tree, the hammock and Angélica, checked in every step taken from here. */
+      const step = world.step;
+      let closest = Infinity;
+      let leap = 0;
+      world.step = (...args: Parameters<typeof step>) => {
+        const before = ceu.clone();
+        step(...args);
+        leap = Math.max(leap, Math.hypot(ceu.x - before.x, ceu.z - before.z));
+        const { x, z } = world.where();
+        closest = Math.min(closest, Math.hypot(ceu.x - x, ceu.z - z));
+        for (const [dx, dz, room] of [[0, 3.4, 2.2], [0, -3, 2.6], [3.6, 2.2, 2], [-6.6, 2, 2], [-5.3, 2, 2], [-4, 2, 2], [-2.8, 2, 2]]) expect(Math.hypot(ceu.x - camp.x - dx, ceu.z - camp.z - dz)).toBeGreaterThan(room);
+        expect(Math.hypot(ceu.x - angelica.x, ceu.z - angelica.z)).toBeGreaterThan(1.8);
+      };
+      goTo(12, -50, 25, near(12, -50));
+      const arrive = () => goTo(angelica.x, angelica.z, 40, () => seen.place === "family");
+      const wait = (seconds: number) => {
+        for (let i = 0; i < seconds * 60; i++) world.step(1 / 60, { throttle: 0, steer: 0 });
+      };
+      return { ...trip, ceu, arrive, wait, closest: () => closest, leap: () => leap };
+    };
+
+    it("greet whoever finds them: Céu comes to the buggy, and goes back when it leaves", () => {
+      const { world, seen, goTo, ceu, arrive, wait } = visit();
+      const home = ceu.clone();
+      expect(goTo(38, -146, 40, () => seen.place === "camp")).toBe(true);
+      expect(arrive()).toBe(true);
+      wait(5);
+      expect(seen.place).toBe("family");
+      const { x, z } = world.where();
+      expect(Math.hypot(ceu.x - x, ceu.z - z)).toBeLessThan(7);
+      expect(ceu.distanceTo(home)).toBeGreaterThan(0.5);
+      expect(goTo(70, -140, 30, () => world.where().x > 60)).toBe(true);
+      wait(6);
+      expect(ceu.distanceTo(home)).toBeLessThan(0.9);
+      arrive();
+      wait(3);
+      world.reset();
+      expect(ceu.distanceTo(home)).toBeLessThan(0.01);
+    });
+
+    it("are never run over, however the buggy is driven at them", () => {
+      const { world, goTo, ceu, arrive, closest, leap } = visit();
+      expect(arrive()).toBe(true);
+      let nearest = Infinity;
+      for (let i = 0; i < 40; i++) {
+        // Straight at Céu, then at Angélica, from wherever the last run ended, and now and then from further off.
+        goTo(ceu.x, ceu.z, 1.5);
+        goTo(angelica.x, angelica.z, 1.5, () => {
+          nearest = Math.min(nearest, Math.hypot(world.where().x - angelica.x, world.where().z - angelica.z));
+          return false;
+        });
+        if (i % 4 === 3) goTo(camp.x + 25 * Math.sin(i), camp.z + 25 * Math.cos(i), 2);
+      }
+      expect(closest()).toBeGreaterThan(3.7);
+      expect(leap(), "she runs, and never jumps from one place to another").toBeLessThan(0.6);
+      expect(nearest).toBeLessThan(3.5);
+      expect(nearest).toBeGreaterThan(2);
+    });
+
+    it("stay still with reduced motion, and Céu cannot be driven through", () => {
+      const { world, seen, goTo, ceu, wait, closest } = visit(true);
+      const home = ceu.clone();
+      goTo(home.x, home.z + 20, 40, () => ceu.z + 21 > world.where().z);
+      expect(goTo(home.x, home.z, 10, () => closest() < 4.5)).toBe(true);
+      // Let go on arrival, it rolls into them and stops there.
+      wait(3);
+      expect(seen.place, "the card stays after the bump").toBe("family");
+      goTo(home.x, home.z, 6);
+      expect(ceu.distanceTo(home)).toBe(0);
+      expect(closest()).toBeGreaterThan(3.7);
+    });
+
+    it("let Céu find her way home from wherever the buggy pushed her", () => {
+      const family = buildFamily();
+      const ceu = family.dog.position;
+      const greet = (x: number, z: number) => family.greet(1 / 60, 0, { x, z }, { x: 0, z: 0 }, false);
+      const home = ceu.clone();
+      let furthest = 0;
+      for (let x = camp.x - 14; x <= camp.x + 12; x += 2) {
+        for (let z = camp.z - 10; z <= camp.z + 10; z += 2) {
+          // Always right behind her, so that she keeps stepping away towards the spot.
+          for (let i = 0; i < 200 && Math.hypot(x - ceu.x, z - ceu.z) > 0.5; i++) {
+            const angle = Math.atan2(x - ceu.x, z - ceu.z);
+            greet(ceu.x - 3.6 * Math.sin(angle), ceu.z - 3.6 * Math.cos(angle));
+          }
+          furthest = Math.max(furthest, ceu.distanceTo(home));
+          for (let i = 0; i < 60 * 14; i++) greet(0, 0);
+          expect(ceu.distanceTo(home), `back from ${x}, ${z}`).toBeLessThan(0.9);
+        }
+      }
+      expect(furthest).toBeGreaterThan(12);
+    });
+
+    it("let Céu settle beside a parked buggy, wherever it stands", () => {
+      const { dog, greet, reset } = buildFamily();
+      const restless: string[] = [];
+      for (let x = camp.x - 14; x <= camp.x + 12; x += 1.5) {
+        for (let z = camp.z - 10; z <= camp.z + 14; z += 1.5) {
+          reset();
+          const beside = () => greet(1 / 60, 0, { x, z }, { x: 0, z: 0 }, false);
+          for (let i = 0; i < 60 * 10; i++) beside();
+          const [before, facing] = [dog.position.clone(), dog.rotation.y];
+          let moved = 0;
+          for (let i = 0; i < 30; i++) {
+            beside();
+            moved = Math.max(moved, before.distanceTo(dog.position), Math.abs(dog.rotation.y - facing));
+          }
+          if (moved > 0.02) restless.push(`${x}, ${z}`);
+        }
+      }
+      expect(restless).toEqual([]);
+    });
+
+    it("leave the cashew tree its card, and are not announced by a sign", () => {
+      for (const [x, z] of [[camp.x, camp.z], [camp.x + 2.1, camp.z + 3.4], [camp.x, camp.z - 5], [camp.x + 8, camp.z]]) expect(placeNear(x, z)).toBe("camp");
+      expect(placeNear(angelica.x, angelica.z + 3)).toBe("family");
+      for (const { drive: { sights } } of [en, pt]) expect(sights.family.sign).toBeUndefined();
+    });
+
+    it("wave, wag and trot when visited, and none of it with reduced motion", () => {
+      const greeted = (calm: boolean) => {
+        const { figure, dog, greet } = buildFamily();
+        const [wave, tail] = [figure.getObjectByName("wave")!, dog.getObjectByName("tail")!];
+        const legs = dog.children.filter((part) => part !== tail && part !== dog.children[0]);
+        const spots = [() => wave.rotation.z, () => tail.rotation.y, () => legs[0].position.z, () => figure.rotation.y, () => dog.rotation.y];
+        const seen = spots.map(() => new Set<number>());
+        /** Over a second beside a buggy that is standing, or driving at Céu. */
+        const beside = (speed: number) => {
+          for (let i = 0; i < 60; i++) {
+            greet(1 / 60, i / 60, { x: dog.position.x + 5, z: dog.position.z + 5 }, { x: -speed, z: -speed }, calm);
+            spots.forEach((spot, part) => seen[part].add(spot()));
+          }
+          return seen.map((values) => Math.max(...values) - Math.min(...values));
+        };
+        const charging = beside(8);
+        seen.forEach((values) => values.clear());
+        return { charging, standing: beside(0) };
+      };
+      const { standing, charging } = greeted(false);
+      for (const swing of standing) expect(swing).toBeGreaterThan(0.05);
+      expect(charging[2], "her legs move as she dodges").toBeGreaterThan(0.05);
+      const calm = greeted(true);
+      expect([...calm.standing, ...calm.charging].every((swing) => swing === 0)).toBe(true);
+    });
+
+    it("cost nothing to draw until the buggy is near", () => {
+      const { world, arrive } = visit();
+      const ceu = world.scene.getObjectByName("ceu")!;
+      expect(arrive()).toBe(true);
+      expect(ceu.visible).toBe(true);
+      world.reset();
+      expect(ceu.visible).toBe(false);
+    });
+
+    it("have the night come as soon as in the rest of the camp", () => {
+      const evenings = ["camp", "family"].map((place) => {
+        const { world, seen, goTo, arrive, wait } = visit();
+        if (place === "camp") goTo(38, -146, 40, () => seen.place === "camp");
+        else arrive();
+        for (let i = 0; i < 600 && !seen.resting; i++) wait(1 / 60);
+        wait(5);
+        expect(seen.place).toBe(place);
+        return world.mood().evening;
+      });
+      expect(evenings[0]).toBeGreaterThan(0.4);
+      expect(evenings[1]).toBeCloseTo(evenings[0], 1);
+    });
   });
 
   it("looks all the way round without moving the buggy, and back to the road once driving", () => {

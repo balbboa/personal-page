@@ -275,6 +275,17 @@ for (const p of PAGES) {
       await expect(stage(page)).toHaveAttribute("data-drive", "paused");
     });
 
+    test("nothing gives away who is at the camp", async ({ page }) => {
+      await page.goto(p.path);
+      const markup = await page.evaluate(() => {
+        const body = document.body.cloneNode(true) as HTMLElement;
+        body.querySelectorAll("script").forEach((script) => script.remove());
+        return body.innerHTML;
+      });
+      expect(markup).toContain(p.content.drive.title);
+      expect(markup).not.toMatch(/Angélica|Céu/);
+    });
+
     test("the opening words leave the buttons free on small phones", async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(p.path);

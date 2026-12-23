@@ -18,7 +18,7 @@ export const laneX = (z: number) => shoreX(z) + 29;
 export const PROJECT_IDS = ["aferium", "novas", "devkit", "p7s", "tickets", "gridelo", "probatum", "rota", "pje", "sculptor", "wii", "myo"] as const;
 export type ProjectId = (typeof PROJECT_IDS)[number];
 /** Places in and around the bay. Only the hill and the ship are announced; the rest are there to be stumbled upon. */
-export type SightId = "morro" | "ship" | "dubai" | "camp" | "fort" | "dromedary" | "rocket" | "mural";
+export type SightId = "morro" | "ship" | "dubai" | "camp" | "fort" | "dromedary" | "rocket" | "mural" | "family";
 export const BOTTLES = 6;
 export type BottleId = `bottle-${number}`;
 
@@ -50,6 +50,8 @@ export const PLACES: readonly Place[] = [
   { id: "ship", x: -142, z: -28, solid: 14, near: 32 },
   { id: "dubai", x: -98, z: -34, solid: 6, near: 17 },
   { id: "camp", x: 30, z: -156, solid: 0, near: 16 },
+  // Beside the hammock, facing whoever comes over the hill.
+  { id: "family", x: 25, z: -151.6, solid: 1.7, near: 6.4 },
   { id: "rocket", x: 62, z: -168, solid: 4.6, near: 18 },
   { id: "fort", x: -88, z: 90, solid: 12.5, near: 25 },
   { id: "dromedary", x: 28, z: 106, solid: 2, near: 12 },

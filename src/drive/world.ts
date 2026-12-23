@@ -4,6 +4,7 @@ import {
 } from "three";
 import { buildBuggy } from "./buggy";
 import { buildBottle, buildCamp, buildDromedary, buildFort, buildMural, buildRocket, buildShip } from "./eggs";
+import { buildFamily } from "./family";
 import { bake, buildDubai, buildLandmark, buildSign, softSpot, type SignText } from "./models";
 import { buildScenery } from "./scenery";
 import { clamp, groundHeight, isBottle, isProject, PLACES, placeNear, placeOf, shoreX, smoothstep, START, WATER, WORLD, type PlaceId } from "./terrain";
@@ -78,7 +79,8 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
   const turning: Object3D[] = [];
   const { camp, fire, glow } = buildCamp();
   const { pad, rocket } = buildRocket();
-  const models = { ship: buildShip, dubai: buildDubai, camp: () => camp, fort: buildFort, dromedary: buildDromedary, rocket: () => pad, mural: () => buildMural(options.fontFamily) };
+  const family = buildFamily();
+  const models = { ship: buildShip, dubai: buildDubai, camp: () => camp, family: () => family.figure, fort: buildFort, dromedary: buildDromedary, rocket: () => pad, mural: () => buildMural(options.fontFamily) };
   for (const { id, x, z, solid } of PLACES) {
     const ground = groundHeight(x, z);
     const text = options.signs[id];
@@ -111,10 +113,12 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     // All the names at once would cover each other, so each shows up as the buggy gets closer.
     signs.push({ sign, size: sign.scale.y, from: 0, to: id === "ship" ? 170 : isProject(id) ? 36 : 24 });
   }
-  scene.add(rocket);
+  scene.add(rocket, family.dog);
   const launchpad = placeOf("rocket");
   const campsite = placeOf("camp");
   solids.push({ x: campsite.x, z: campsite.z - 3, radius: 1.4 }, { x: campsite.x, z: campsite.z + 3.4, radius: 1.1 }, { x: campsite.x + 3.6, z: campsite.z + 2.2, radius: 0.8 });
+  // Céu gets out of the way, but where she cannot, the buggy stops short of her.
+  solids.push(family.solid);
   const mural = placeOf("mural");
   for (let i = -3; i <= 3; i++) solids.push({ x: mural.x, z: mural.z + i * 2.2, radius: 0.9 });
 
@@ -225,6 +229,7 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     camera.position.copy(position).addScaledVector(forward, -11).setY(position.y + 5.2);
     lookAt.copy(position).addScaledVector(forward, 6).setY(position.y + 1.9);
     place = null;
+    family.reset();
     step(0, { throttle: 0, steer: 0 });
   }
 
@@ -258,6 +263,7 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     }
     surf();
     fly(dt);
+    family.greet(dt, time, position, velocity, options.calm);
     fire.scale.set(1 + 0.1 * Math.sin(time * 9), 1 + 0.22 * Math.sin(time * 13) * Math.sin(time * 5), 1 + 0.1 * Math.cos(time * 11));
     glow.intensity = 26 * evening * (1 + 0.15 * Math.sin(time * 12));
     follow(dt, throttle !== 0);
@@ -297,7 +303,7 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     }
     const still = idle > (driven ? REST : FIRST_REST) && intro === 0 && time - launched > FLIGHT;
     if (still !== resting) options.onRest((resting = still));
-    const speed = resting ? (place === "camp" ? 2.5 : 1) / NIGHTFALL : driving ? -1 / DAYBREAK : 0;
+    const speed = resting ? (place === "camp" || place === "family" ? 2.5 : 1) / NIGHTFALL : driving ? -1 / DAYBREAK : 0;
     evening = clamp(evening + speed * dt, 0, 1);
     setEvening(evening);
   }
@@ -468,7 +474,9 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
       position.x = x + (dx / distance) * reach;
       position.z = z + (dz / distance) * reach;
       const into = (velocity.x * dx + velocity.z * dz) / distance;
-      if (into < 0) velocity.add(right.set((-1.5 * into * dx) / distance, 0, (-1.5 * into * dz) / distance));
+      // Beside Angélica and Céu it stops without being thrown back, so that their card stays.
+      const push = (place === "family" ? -1 : -1.5) * into;
+      if (into < 0) velocity.add(right.set((push * dx) / distance, 0, (push * dz) / distance));
     }
   }
 
