@@ -1,0 +1,228 @@
+import Image from "next/image";
+import type { Content, Project } from "@/content/types";
+import type { PlaceId } from "@/drive/terrain";
+import type { Locale } from "@/lib/i18n";
+import { LINKS } from "@/lib/links";
+import { personLd } from "@/lib/seo";
+import { BuggyDrive, type Sign } from "./BuggyDrive";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { SectionNav } from "./SectionNav";
+import { StepPicture } from "./StepPicture";
+
+const WRAP = "mx-auto w-full max-w-6xl px-5 sm:px-8";
+const H2 = "text-4xl font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-5xl";
+
+export function HomePage({ locale, content }: { locale: Locale; content: Content }) {
+  const { nav, hero, drive, experience, projects, method, skills, education, contact } = content;
+  const places = {
+    ...drive.sights,
+    ...Object.fromEntries(drive.bottles.map((note, i) => [`bottle-${i}`, { title: drive.bottle, body: note }])),
+    ...Object.fromEntries(projects.items.map(({ id, name, year, what, link }) => [id, { sign: name, year, title: name, body: what, link }])),
+  } as Record<PlaceId, Sign>;
+  const others = projects.items.filter((item) => !item.link || !item.image);
+
+  return (
+    <>
+      <noscript>
+        <style>{"[data-demo]{display:none}"}</style>
+      </noscript>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd(content)).replace(/</g, "\\u003c") }}
+      />
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:bg-foam focus:px-4 focus:py-3">
+        {nav.skip}
+      </a>
+
+      <header className="sticky top-0 z-10 bg-lagoon">
+        <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-6 md:h-16 md:flex-nowrap`}>
+          <a href="#top" className="flex min-h-11 items-center text-lg font-extrabold md:mr-auto">Arthur Balboa</a>
+          <SectionNav copy={nav} />
+          <LanguageSwitch locale={locale} copy={nav} />
+        </div>
+      </header>
+
+      <main id="main">
+        <div className="bg-lagoon">
+          <div className={`${WRAP} grid items-end gap-x-8 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]`}>
+            <div className="pb-10 pt-8 md:pb-20 md:pt-16">
+              <h1 className="text-[clamp(2.4rem,6vw,4.75rem)] font-extrabold leading-[1.02] tracking-[-0.03em]">{hero.title}</h1>
+              <p className="mt-7 max-w-[34rem] text-lg leading-relaxed sm:text-xl sm:leading-relaxed">{hero.body}</p>
+              <p className="mt-4 max-w-[34rem] text-lg leading-relaxed">{hero.away}</p>
+            </div>
+            <Image
+              src="/portrait.webp"
+              alt={hero.portraitAlt}
+              width={800}
+              height={1004}
+              preload
+              sizes="(min-width: 1024px) 400px, (min-width: 768px) 336px, 240px"
+              className="mx-auto block h-auto w-60 md:w-full"
+            />
+          </div>
+        </div>
+
+        <section id="drive" className="bg-petrol text-foam">
+          <div className={`${WRAP} pb-10 pt-14 sm:pb-14 sm:pt-20`}>
+            <h2 className={`${H2} max-w-[44rem]`}>{drive.title}</h2>
+            <p className="mt-5 max-w-[40rem] text-lg leading-relaxed text-mist">{drive.body}</p>
+          </div>
+          <BuggyDrive copy={drive} places={places} />
+        </section>
+
+        <section id="experience" className={`${WRAP} py-16 sm:py-24`}>
+          <h2 className={H2}>{experience.title}</h2>
+          <ol className="mt-12 space-y-16">
+            {experience.roles.map((role) => (
+              <li key={role.period} className="grid gap-x-10 gap-y-3 md:grid-cols-[11rem_minmax(0,1fr)]">
+                <p className="text-lg font-semibold text-petrol-soft">{role.period}</p>
+                <div>
+                  <h3 className="text-2xl font-bold tracking-tight">{role.title}</h3>
+                  <p className="mt-1 text-petrol-soft">{role.org}</p>
+                  <p className="mt-4 max-w-[42rem] text-lg leading-relaxed">{role.summary}</p>
+                  {role.link && <a className="link mt-2 inline-flex min-h-11 items-center font-bold" href={role.link.href}>{role.link.label}</a>}
+                  {role.points.length > 0 && (
+                    <dl className="mt-9 grid gap-x-12 gap-y-9 lg:grid-cols-2">
+                      {role.points.map((point) => (
+                        <div key={point.title}>
+                          <dt className="text-xl font-bold leading-snug tracking-tight">{point.title}</dt>
+                          <dd className="mt-2 max-w-[35rem] leading-relaxed">{point.body}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="projects" className="bg-white">
+          <div className={`${WRAP} py-16 sm:py-24`}>
+            <h2 className={H2}>{projects.title}</h2>
+            <ul className="mt-12 space-y-16 sm:space-y-20">
+              {projects.items.map(({ image, link, ...item }) => image && link && (
+                <li key={item.id} className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    width={1200}
+                    height={750}
+                    sizes="(min-width: 1152px) 610px, (min-width: 1024px) 54vw, 92vw"
+                    className="h-auto w-full rounded-lg outline outline-mist"
+                  />
+                  <div>
+                    <h3 className="text-3xl font-extrabold tracking-tight">{item.name}</h3>
+                    <p className="mt-1 text-lg font-semibold text-petrol-soft">{item.year}</p>
+                    <p className="mt-1 text-lg text-petrol-soft">{item.what}</p>
+                    <p className="mt-4 max-w-[36rem] text-lg leading-relaxed">{item.body}</p>
+                    <p className="mt-3 text-petrol-soft">{item.stack}</p>
+                    <a className="dark-pill mt-5 inline-flex min-h-12 items-center rounded-full px-6 font-bold hover:underline" href={link.href}>
+                      {link.label}
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <ProjectList title={projects.more} items={others.filter((item) => !item.early)} />
+            <ProjectList title={projects.early} items={others.filter((item) => item.early)} />
+          </div>
+        </section>
+
+        <section id="method" className="bg-petrol text-foam">
+          <div className={`${WRAP} py-16 sm:py-24`}>
+            <h2 className={`${H2} max-w-[44rem]`}>{method.title}</h2>
+            <p className="mt-5 max-w-[40rem] text-lg leading-relaxed text-mist">{method.body}</p>
+            <ol className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+              {method.steps.map((step, i) => (
+                <li key={step.title}>
+                  <StepPicture step={i} />
+                  <h3 className="mt-5 text-xl font-bold">{i + 1}. {step.title}</h3>
+                  <p className="mt-2 max-w-[35rem] leading-relaxed text-mist">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="skills">
+          <div className={`${WRAP} grid gap-x-16 gap-y-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}>
+            <div>
+              <h2 className={H2}>{skills.title}</h2>
+              <dl className="mt-8 space-y-5">
+                {skills.groups.map((group) => (
+                  <div key={group.name} className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                    <dt className="font-bold">{group.name}</dt>
+                    <dd className="leading-relaxed">{group.items}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div>
+              <h2 className={H2}>{education.title}</h2>
+              <Facts items={education.items} />
+              <h3 className="mt-10 text-2xl font-extrabold tracking-tight">{education.languagesTitle}</h3>
+              <Facts items={education.languages} />
+            </div>
+          </div>
+        </section>
+
+        <section id="contact" className="overflow-hidden bg-lagoon">
+          <div className={`${WRAP} grid items-end gap-x-8 lg:grid-cols-2`}>
+            <div className="pt-16 sm:pt-24 lg:pb-24">
+              <h2 className="text-4xl font-extrabold tracking-tight sm:text-6xl">{contact.title}</h2>
+              <p className="mt-4 max-w-[34rem] text-lg leading-relaxed">{contact.body}</p>
+              <p className="mt-6 text-xl font-bold sm:text-3xl">
+                <a className="link inline-flex min-h-11 items-center" href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
+              </p>
+              <p className="mt-3 flex gap-8 text-lg font-semibold">
+                <a className="link inline-flex min-h-11 items-center" href={LINKS.github}>{contact.github}</a>
+                <a className="link inline-flex min-h-11 items-center" href={LINKS.linkedin}>{contact.linkedin}</a>
+              </p>
+            </div>
+            <Image src="/selvagem.webp" alt="" width={485} height={304} sizes="(min-width: 1024px) 560px, 92vw" className="h-auto w-full mx-auto max-w-md pb-10 pt-6 lg:pb-16" />
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}
+
+function Facts({ items }: { items: readonly { name: string; detail: string }[] }) {
+  return (
+    <dl className="mt-6 space-y-4">
+      {items.map((item) => (
+        <div key={item.name}>
+          <dt className="font-bold">{item.name}</dt>
+          <dd className="text-petrol-soft">{item.detail}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ProjectList({ title, items }: { title: string; items: readonly Project[] }) {
+  return (
+    <>
+      <h3 className="mt-20 text-3xl font-extrabold tracking-tight sm:mt-24">{title}</h3>
+      <ul className="mt-8 grid gap-x-12 gap-y-11 md:grid-cols-2">
+        {items.map((item) => (
+          <li key={item.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4">
+            <p className="pt-0.5 text-lg font-semibold text-petrol-soft">{item.year}</p>
+            <div>
+              <h4 className="text-2xl font-bold tracking-tight">{item.name}</h4>
+              <p className="mt-1 text-lg text-petrol-soft">{item.what}</p>
+              <p className="mt-3 max-w-[36rem] leading-relaxed">{item.body}</p>
+              <p className="mt-2 text-petrol-soft">{item.stack}</p>
+              {item.access && <p className="mt-2 font-semibold">{item.access}</p>}
+              {item.link && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={item.link.href}>{item.link.label}</a>}
+              {item.image && (
+                <Image src={item.image.src} alt={item.image.alt} width={1056} height={400} sizes="(min-width: 768px) 450px, 80vw" className="mt-4 h-auto w-full rounded-lg" />
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lagoon: #2dd4bf;
+  --color-petrol: #08303a;
+  --color-petrol-soft: #3b5f68;
+  --color-foam: #f3faf9;
+  --color-mist: #cfe5e2;
+  --color-waste: #ff5d52;
+
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+}
+
+html {
+  /* Header height: two rows on phones, one from md up. */
+  scroll-padding-top: 5.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-foam);
+  color: var(--color-petrol);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+dd {
+  text-wrap: pretty;
+}
+
+/* In a layer, so utilities can adjust it. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+/* Light text on a dark button: the focus ring is two-tone, to show on any ground. */
+@layer components {
+  .dark-pill {
+    background: var(--color-petrol);
+    color: var(--color-foam);
+  }
+  .dark-pill:focus-visible {
+    outline-color: var(--color-petrol);
+    box-shadow: 0 0 0 3px var(--color-foam);
+  }
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.link:hover {
+  text-decoration-thickness: 4px;
+}
+
+@media (width >= 48rem) {
+  html {
+    scroll-padding-top: 4rem;
+  }
+}
+
+/* The card over the scene slides in when its message changes. */
+@media (prefers-reduced-motion: no-preference) {
+  .drive-card {
+    animation: drive-card 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes drive-card {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+}
