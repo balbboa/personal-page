@@ -61,6 +61,8 @@ export interface Content {
     /** Shown while dragging looks around. */
     looking: string;
     newTab: string;
+    /** Leads from a card in the scene to the same thing on the page. */
+    read: string;
     /** How to drive, for each kind of input. */
     help: { touch: string; keys: string };
     hint: Card;
@@ -72,7 +74,7 @@ export interface Content {
   };
   experience: { title: string; roles: readonly Role[] };
   /** Newest first, which is also their order on the beach. */
-  projects: { title: string; more: string; early: string; items: readonly Project[] };
+  projects: { title: string; more: string; early: string; older: string; items: readonly Project[] };
   method: { title: string; body: string; steps: readonly { title: string; body: string }[] };
   skills: { title: string; groups: readonly { name: string; items: string }[] };
   education: { title: string; items: readonly { name: string; detail: string }[]; languagesTitle: string; languages: readonly { name: string; detail: string }[] };

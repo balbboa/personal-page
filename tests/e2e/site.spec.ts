@@ -275,6 +275,86 @@ for (const p of PAGES) {
       await expect(stage(page)).toHaveAttribute("data-drive", "paused");
     });
 
+    test("a card in the scene leads to its project on the page, opening it if it is one of the older ones", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.goto(p.path);
+      await startDriving(page, p.start);
+      await page.locator("canvas").focus();
+      await page.keyboard.down("ArrowUp");
+      // The oldest project stands closest to the start.
+      const { name, body } = p.content.projects.items.at(-1)!;
+      await expect(page.locator(".drive-card")).toContainText(name, { timeout: 60_000 });
+      await page.keyboard.up("ArrowUp");
+      const entry = page.locator("#project-myo");
+      await expect(entry.getByText(body)).toBeHidden();
+      await page.locator(".drive-card").getByRole("link", { name: p.content.drive.read }).click();
+      await expect(entry.getByText(body)).toBeVisible();
+      await expect(entry.locator("summary")).toBeFocused();
+      await expect(stage(page)).toHaveAttribute("data-drive", "paused");
+      const gap = await entry.evaluate((el) => el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom);
+      expect(gap).toBeGreaterThanOrEqual(-1);
+      expect(gap).toBeLessThan(200);
+      // The other kinds of entry are too far to drive to, so the same card is pointed at them.
+      for (const target of ["#project-gridelo", "#experience"]) {
+        await page.getByRole("button", { name: p.resume }).click();
+        await expect(stage(page)).toHaveAttribute("data-drive", "running");
+        const read = page.locator(".drive-card").getByRole("link", { name: p.content.drive.read });
+        await read.evaluate((link, href) => link.setAttribute("href", href), target);
+        await read.click();
+        await expect(page.locator(target)).toBeFocused();
+        await expect(page.locator(target)).toBeInViewport();
+        await expect(stage(page)).toHaveAttribute("data-drive", "paused");
+      }
+      // The longest card of all, put in the same place, leaves the buttons free on a small phone.
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.getByRole("button", { name: p.resume }).click();
+      const card = page.locator(".drive-card");
+      await expect(card).toHaveCSS("opacity", "1");
+      const { title, body: text } = p.content.drive.sights.ship;
+      await card.locator("p").nth(0).evaluate((el, value) => (el.textContent = value), title);
+      await card.locator("p").nth(1).evaluate((el, value) => (el.textContent = value), text);
+      const lowest = Math.max(...(await stage(page).getByRole("button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().bottom))));
+      expect(await card.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(lowest);
+    });
+
+    test("every project card and the international one know their entry on the page", async ({ page }) => {
+      const html = await (await page.request.get(p.path)).text();
+      await page.goto(p.path);
+      const entry = (hash: string) => `\\"entry\\":\\"${hash}\\"`;
+      for (const hash of ["#experience", ...p.content.projects.items.map(({ id }) => `#project-${id}`)]) {
+        expect(html).toContain(entry(hash));
+        await expect(page.locator(hash)).toHaveCount(1);
+      }
+      // And nobody else, so the hidden places stay hidden.
+      expect(html.match(/\\"entry\\":/g)).toHaveLength(p.content.projects.items.length + 1);
+    });
+
+    test("older projects take one line, and open by keyboard, press or address", async ({ page }) => {
+      await page.goto(`${p.path}#project-wii`);
+      const row = (id: string) => page.locator(`#project-${id}`);
+      await expect(row("wii").locator("details")).toHaveAttribute("open");
+      await expect(row("wii")).toBeInViewport();
+      await expect(page.locator("#projects details")).toHaveCount(5);
+      await expect(page.locator("#projects details[open]")).toHaveCount(1);
+      // The one that is live can be visited without opening it.
+      await expect(row("pje").getByRole("link")).toBeVisible();
+      await row("rota").locator("summary").click();
+      await expect(row("rota").locator("details")).toHaveAttribute("open");
+      await row("sculptor").locator("summary").focus();
+      await page.keyboard.press("Enter");
+      await expect(row("sculptor").locator("details")).toHaveAttribute("open");
+      await page.keyboard.press("Enter");
+      await expect(row("sculptor").locator("details")).not.toHaveAttribute("open");
+      await page.setViewportSize({ width: 320, height: 640 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const pictures = page.locator('#projects img[src*="objects"]');
+      await expect(pictures).toHaveCount(p.content.projects.items.length);
+      for (const picture of await pictures.all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      }
+    });
+
     test("nothing gives away who is at the camp", async ({ page }) => {
       await page.goto(p.path);
       const markup = await page.evaluate(() => {
