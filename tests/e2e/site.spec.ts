@@ -15,6 +15,13 @@ const PAGES = [
   { path: "/pt", content: pt, lang: "pt-BR", other: "/", start: "Começar a dirigir", resume: "Continuar dirigindo", reset: "Recomeçar" },
 ];
 const SECTIONS = ["drive", "experience", "projects", "method", "skills", "contact"];
+/** Whether a link shows from end to end, with nothing over it. */
+const uncovered = (link: Element) => {
+  const { left, right, top, height } = link.getBoundingClientRect();
+  return left >= 0 && right <= window.innerWidth && [left + 1, right - 1].every((x) => link.contains(document.elementFromPoint(x, top + height / 2)));
+};
+/** The first link of the menu goes to the scene itself, so that its button is in view. */
+const target = (id: string) => (id === "drive" ? "#buggy" : `#${id}`);
 
 const stage = (page: Page) => page.locator("[data-drive]");
 async function startDriving(page: Page, name: string) {
@@ -113,7 +120,7 @@ for (const p of PAGES) {
       const look = page.getByRole("button", { name: p.content.drive.look });
       await look.click();
       await expect(look).toHaveAttribute("aria-pressed", "true");
-      await expect(stage(page).getByRole("status")).toContainText(p.content.drive.looking);
+      await expect(stage(page).getByRole("status")).toContainText(isMobile ? p.content.drive.looking.touch : p.content.drive.looking.keys);
       // How to drive would contradict it.
       await expect(page.locator(".drive-card")).toHaveCount(0);
       const box = (await page.locator("canvas").boundingBox())!;
@@ -123,7 +130,8 @@ for (const p of PAGES) {
       await page.mouse.up();
       // Looking is not driving, so the scene still comes to rest and the texts make way for the sunset.
       await expect(stage(page)).toHaveAttribute("data-resting", "true", { timeout: 60_000 });
-      await expect(stage(page).getByRole("status")).toHaveCSS("opacity", "0");
+      // The texts may have been woken for 4 s, and take 1 s to fade.
+      await expect(stage(page).getByRole("status")).toHaveCSS("opacity", "0", { timeout: 15_000 });
       // A finger where "Start over" went must not start over, which would bring back the opening words.
       // A mouse brings the button back by moving there, before it can press.
       const { x, y, width, height } = (await page.getByRole("button", { name: p.reset }).boundingBox())!;
@@ -185,6 +193,14 @@ for (const p of PAGES) {
       await page.getByRole("button", { name: p.start }).click();
       await expect(stage(page).getByRole("alert")).toBeVisible();
       await expect(stage(page).locator("img")).toBeVisible();
+      // Trying again seldom helps here, so the way on comes first.
+      const instead = stage(page).getByRole("link", { name: p.content.drive.instead });
+      await expect(instead).toBeFocused();
+      await expect(instead).toHaveAttribute("href", "#projects");
+      await expect(stage(page).getByRole("button", { name: p.content.drive.retry })).toBeVisible();
+      await page.setViewportSize({ width: 568, height: 320 });
+      const scene = (await stage(page).boundingBox())!;
+      expect((await stage(page).getByRole("alert").boundingBox())!.y).toBeGreaterThanOrEqual(scene.y);
     });
 
     test("pressing start twice runs one scene, and stopping it stops everything", async ({ page }) => {
@@ -222,6 +238,7 @@ for (const p of PAGES) {
       await button.click();
       if (!preloaded) {
         await expect(stage(page).getByRole("alert")).toHaveText(p.content.drive.offline);
+        await expect(stage(page).getByRole("link")).toHaveCount(0);
         await expect(button).toBeFocused();
         await page.unroute("**/_next/static/**/*.js");
         await button.click();
@@ -229,7 +246,7 @@ for (const p of PAGES) {
       await expect(stage(page)).toHaveAttribute("data-drive", "running", { timeout: 20_000 });
       await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
       await expect(stage(page).getByRole("alert")).toHaveText(p.content.drive.failed);
-      await expect(button).toBeFocused();
+      await expect(stage(page).getByRole("link", { name: p.content.drive.instead })).toBeFocused();
       await button.click();
       await expect(stage(page)).toHaveAttribute("data-drive", "running", { timeout: 20_000 });
       // Losing the graphics later must not pull the visitor back from another part of the page.
@@ -304,6 +321,10 @@ for (const p of PAGES) {
         await expect(page.locator(target)).toBeFocused();
         await expect(page.locator(target)).toBeInViewport();
         await expect(stage(page)).toHaveAttribute("data-drive", "paused");
+        // And it stays there, with the results that wait for a tap still closed.
+        await page.waitForTimeout(300);
+        await expect(page.locator(target)).toBeFocused();
+        await expect(page.locator(".more-results")).not.toHaveAttribute("open");
       }
       // The longest card of all, put in the same place, leaves the buttons free on a small phone.
       await page.setViewportSize({ width: 320, height: 568 });
@@ -313,8 +334,21 @@ for (const p of PAGES) {
       const { title, body: text } = p.content.drive.sights.ship;
       await card.locator("p").nth(0).evaluate((el, value) => (el.textContent = value), title);
       await card.locator("p").nth(1).evaluate((el, value) => (el.textContent = value), text);
-      const lowest = Math.max(...(await stage(page).getByRole("button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().bottom))));
-      expect(await card.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(lowest);
+      // And its link stays out of the bottom 14% of the scene, where a press reverses.
+      for (const size of [{ width: 320, height: 482 }, { width: 320, height: 520 }, { width: 320, height: 568 }, { width: 360, height: 640 }, { width: 640, height: 481 }, { width: 1024, height: 560 }, { width: 568, height: 320 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
+        await page.setViewportSize(size);
+        const lowest = Math.max(...(await stage(page).getByRole("button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().bottom))));
+        expect(await card.evaluate((el) => el.getBoundingClientRect().top), `card at ${size.width}`).toBeGreaterThanOrEqual(lowest);
+        const scene = (await page.locator("canvas").boundingBox())!;
+        const link = (await card.getByRole("link").first().boundingBox())!;
+        expect(link.y + link.height, `link at ${size.width}`).toBeLessThanOrEqual(scene.y + scene.height * 0.86 + 0.5);
+      }
+      // Looking around stacks its own message, and still leaves the buttons free on low, wide windows.
+      await page.setViewportSize({ width: 768, height: 500 });
+      // By keyboard: at rest, a press would only wake the buttons.
+      await page.getByRole("button", { name: p.content.drive.look }).press("Enter");
+      const under = Math.max(...(await stage(page).getByRole("button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().bottom))));
+      expect((await stage(page).getByRole("status").boundingBox())!.y).toBeGreaterThanOrEqual(under);
     });
 
     test("every project card and the international one know their entry on the page", async ({ page }) => {
@@ -374,8 +408,11 @@ for (const p of PAGES) {
         for (const size of [{ width: 320, height: 568 }, { width: 360, height: 553 }, { width: 375, height: 553 }]) {
           await page.setViewportSize(size);
           const card = (await stage(page).getByRole("status").boundingBox())!;
+          const tops = await page.locator("[data-drive] button").evaluateAll((all) => all.map((button) => Math.round(button.getBoundingClientRect().top)));
+          expect(new Set(tops).size, `rows of buttons at ${size.width}`).toBe(1);
           for (const button of await page.locator("[data-drive] button").all()) {
             const box = (await button.boundingBox())!;
+            expect(box.x + box.width, `${when} at ${size.width}`).toBeLessThanOrEqual(size.width);
             expect(box.y + box.height, `${when} at ${size.width}`).toBeLessThanOrEqual(card.y);
           }
         }
@@ -427,7 +464,7 @@ for (const p of PAGES) {
       for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(size);
         await page.goto(p.path);
-        for (const [name, id] of [[p.content.hero.live, "projects"], [p.content.hero.write, "contact"]]) {
+        for (const [name, id] of [[p.content.hero.live, "projects"], [p.content.hero.write, "contact"], [p.content.hero.drive, "buggy"]]) {
           const link = page.getByRole("link", { name });
           await expect(link).toBeInViewport({ ratio: 1 });
           await expect(link).toHaveAttribute("href", `#${id}`);
@@ -448,7 +485,7 @@ for (const p of PAGES) {
         const before = await across();
         await page.locator("#skills").evaluate((el) => el.scrollIntoView());
         await expect(page.locator("header [aria-current=true][href]")).toHaveAttribute("href", "#skills");
-        await expect(page.locator('header a[href="#skills"]')).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => page.locator('header a[href="#skills"]').evaluate(uncovered)).toBe(true);
         expect(await across()).toEqual(before);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `page at ${width}`).toBeLessThanOrEqual(0);
       }
@@ -494,11 +531,11 @@ for (const p of PAGES) {
       await page.goto(p.path);
       const nav = page.getByRole("navigation");
       for (const id of [...SECTIONS, "drive"]) {
-        await nav.locator(`a[href="#${id}"]`).click();
-        await expect(page.locator(`#${id} h2`).first()).toBeInViewport();
-        await expect(nav.locator("[aria-current]")).toHaveAttribute("href", `#${id}`);
-        await expect(nav.locator("[aria-current]")).toBeInViewport({ ratio: 1 });
-        const covered = await page.evaluate((target) => document.querySelector("header")!.getBoundingClientRect().bottom - document.getElementById(target)!.getBoundingClientRect().top, id);
+        await nav.locator(`a[href="${target(id)}"]`).click();
+        await expect(id === "drive" ? page.getByRole("button", { name: p.start }) : page.locator(`#${id} h2`).first()).toBeInViewport({ ratio: 1 });
+        await expect(nav.locator("[aria-current]")).toHaveAttribute("href", target(id));
+        await expect.poll(() => nav.locator("[aria-current]").evaluate(uncovered)).toBe(true);
+        const covered = await page.evaluate((target) => document.querySelector("header")!.getBoundingClientRect().bottom - document.querySelector(target)!.getBoundingClientRect().top, target(id));
         expect(covered).toBeLessThanOrEqual(1);
       }
       // Back at the top nothing is marked, and the row starts from its first link again.
@@ -506,7 +543,121 @@ for (const p of PAGES) {
       await expect(nav.locator("[aria-current]")).toHaveAttribute("href", "#contact");
       await page.evaluate(() => window.scrollTo(0, 0));
       await expect(nav.locator("[aria-current]")).toHaveCount(0);
-      await expect(nav.locator('a[href="#drive"]')).toBeInViewport({ ratio: 1 });
+      await expect(nav.locator('a[href="#buggy"]')).toBeInViewport({ ratio: 1 });
+    });
+
+    test("the menu lands on the scene with its button in view, and always shows contact", async ({ page }) => {
+      for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }, { width: 640, height: 481 }, { width: 640, height: 480 }, { width: 320, height: 480 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        await page.goto(p.path);
+        const onTop = await page.locator('header a[href="#contact"]').evaluate((link) => {
+          const { x, y, width, height } = link.getBoundingClientRect();
+          return [x + 2, x + width - 2].every((at) => link.contains(document.elementFromPoint(at, y + height / 2)));
+        });
+        expect(onTop, `contact at ${size.width}`).toBe(true);
+        await page.locator('header a[href="#buggy"]').click();
+        await expect(page.getByRole("button", { name: p.start }), `button at ${size.width}`).toBeInViewport({ ratio: 1 });
+      }
+    });
+
+    test("the menu shows the whole link the keyboard is on", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(p.path);
+      await page.locator('header a[href="#top"]').focus();
+      for (const key of ["Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+        await page.keyboard.press(key);
+        await expect.poll(() => page.locator("header a:focus").evaluate(uncovered)).toBe(true);
+      }
+      // A link that shows through the fade beside Contact can be pressed there.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(p.path);
+      const contact = (await page.locator('header a[href="#contact"]').boundingBox())!;
+      await page.mouse.click(contact.x - 10, contact.y + contact.height / 2);
+      await expect(page).toHaveURL(/#method$/);
+    });
+
+    test("skipping to the content shows the title below the header", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(p.path);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/#main$/);
+      expect(await page.evaluate(() => document.querySelector("h1")!.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+    });
+
+    test("the keyboard moves through the header without moving the page, and is never under it", async ({ page }) => {
+      test.slow();
+      await page.goto(p.path);
+      await page.locator("#experience").evaluate((el) => el.scrollIntoView());
+      const at = await page.evaluate(() => window.scrollY);
+      for (const link of await page.locator("header a").all()) {
+        await link.focus();
+        expect(await page.evaluate(() => window.scrollY)).toBe(at);
+      }
+      await page.locator("header a[hreflang]").focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${p.other}#experience$`));
+      await page.goto(p.path);
+      await page.locator("#contact a").last().focus();
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const covered = await page.evaluate(() => {
+          const el = document.activeElement!;
+          return el.closest("main") ? document.querySelector("header")!.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
+        });
+        expect(covered, `stop ${i + 1} back`).toBeLessThanOrEqual(1);
+      }
+    });
+
+    test("the current job shows three results on small screens and six on large ones", async ({ page }) => {
+      const { points } = p.content.experience.roles[0];
+      const shown = () => page.locator("#experience li").first().locator("dt").evaluateAll((all) => all.filter((el) => el.checkVisibility({ contentVisibilityAuto: true }) && el.getBoundingClientRect().height > 0).length);
+      const more = page.locator("#experience summary");
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page.goto(p.path);
+      expect(await shown()).toBe(points.length);
+      await expect(more).toBeHidden();
+      // Two columns with the same space between their rows.
+      const boxes = await page.locator("#experience li").first().locator("dl > div").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+      const space = (row: number) => Math.round(boxes[row * 2].top - Math.max(boxes[row * 2 - 1].bottom, boxes[row * 2 - 2].bottom));
+      expect(space(1)).toBe(space(2));
+      // Browsers that cannot show a closed row in full keep the row, with room between its results.
+      await page.evaluate(() => {
+        const drop = (rules: CSSRuleList, parent: { deleteRule: (at: number) => void }) => [...rules].map((rule, at) => ({ rule, at })).reverse().forEach(({ rule, at }) => {
+          if (rule instanceof CSSSupportsRule && rule.conditionText.includes("details-content")) parent.deleteRule(at);
+          else if (rule instanceof CSSGroupingRule) drop(rule.cssRules, rule);
+        });
+        for (const sheet of document.styleSheets) drop(sheet.cssRules, sheet);
+      });
+      await expect(more).toBeVisible();
+      expect(await shown()).toBe(3);
+      await more.click();
+      const opened = await page.locator(".more-results dl > div").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+      expect(opened[1].top - opened[0].bottom).toBeGreaterThan(20);
+      await page.reload();
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(await shown()).toBe(3);
+      await more.click();
+      expect(await shown()).toBe(points.length);
+      await more.press("Enter");
+      expect(await shown()).toBe(3);
+    });
+
+    test("names are read apart from years, and a featured project is met once", async ({ page }) => {
+      await page.goto(p.path);
+      for (const { name, year, link, image } of p.content.projects.items) {
+        if (link && image) await expect(page.locator("#projects").getByRole("link", { name: link.label })).toHaveCount(1);
+        else await expect(page.getByRole("heading", { name: `${name} ${year}`, exact: true })).toHaveCount(1);
+      }
+    });
+
+    test("links say when a site is in the other language", async ({ page }) => {
+      await page.goto(p.path);
+      const { foreign, items } = p.content.projects;
+      for (const { id, link } of items) if (link) {
+        await expect(page.locator(`#project-${id} a[href="${link.href}"]`).last()).toHaveText((p.path === "/" ? ["novas", "pje"] : ["aferium"]).includes(id) ? `${link.label}(${foreign})` : link.label);
+      }
     });
 
     test("the language switch shows both flags, with the current one raised", async ({ page }) => {
@@ -556,6 +707,10 @@ for (const p of PAGES) {
       await page.goto(p.path);
       await expect(page.locator("#drive")).toContainText("Ponta Negra");
       await expect(page.locator("[data-demo]")).toBeHidden();
+      await page.locator('header a[href="#buggy"]').click();
+      const notice = page.locator("#buggy noscript p");
+      await expect(notice).toBeInViewport({ ratio: 1 });
+      await expect(notice).toHaveText(p.content.drive.noScript, { useInnerText: true });
       for (const { link } of p.content.projects.items) if (link) await expect(page.locator(`#projects a[href="${link.href}"]`).last()).toBeVisible();
       await expect(page.getByRole("button", { name: p.content.contact.copy })).toBeHidden();
       await expect(page.locator('#contact a[href^="mailto:"]')).toBeVisible();

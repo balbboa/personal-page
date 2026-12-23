@@ -13,7 +13,7 @@ export interface Role {
   link?: { href: string; label: string };
   summary: string;
   /** Each point names the product, leads with the result, and then says what Arthur did. */
-  points: readonly { product: string; title: string; body: string }[];
+  points: readonly { product: string; title: string; body: string; /** Waits for a tap on small screens. */ more?: true }[];
 }
 
 export interface Project {
@@ -30,6 +30,8 @@ export interface Project {
   access: string | null;
   /** A way to ask for a look at something private. */
   ask?: { label: string; subject: string };
+  /** Where on this page there is more about it. */
+  see?: { href: string; label: string };
   image: { src: string; alt: string } | null;
   /** Too early to stand beside the finished ones. */
   early?: true;
@@ -39,7 +41,7 @@ export interface Project {
 export interface Content {
   meta: { title: string; description: string; jobTitle: string; ogAlt: string };
   nav: { skip: string; label: string; drive: string; experience: string; projects: string; method: string; skills: string; contact: string; language: string; current: string; switchTo: string };
-  hero: { title: string; body: string; away: string; live: string; write: string; portraitAlt: string };
+  hero: { title: string; body: string; away: string; live: string; write: string; drive: string; portraitAlt: string };
   drive: {
     title: string;
     body: string;
@@ -53,13 +55,16 @@ export interface Content {
     failed: string;
     /** The 3D code did not download. */
     offline: string;
+    /** What to do when the browser cannot run it. */
+    instead: string;
+    noScript: string;
     retry: string;
     canvasLabel: string;
     radio: string;
     /** Turns dragging into looking around. */
     look: string;
     /** Shown while dragging looks around. */
-    looking: string;
+    looking: { touch: string; keys: string };
     newTab: string;
     /** Leads from a card in the scene to the same thing on the page. */
     read: string;
@@ -72,9 +77,10 @@ export interface Content {
     bottle: string;
     bottles: readonly string[];
   };
-  experience: { title: string; roles: readonly Role[] };
+  /** `more` opens the results that wait for a tap. */
+  experience: { title: string; more: string; roles: readonly Role[] };
   /** Newest first, which is also their order on the beach. */
-  projects: { title: string; more: string; early: string; older: string; items: readonly Project[] };
+  projects: { title: string; more: string; /** Beside the name of a project that has only started. */ early: string; older: string; /** Beside a link to a site in the other language. */ foreign: string; items: readonly Project[] };
   method: { title: string; body: string; steps: readonly { title: string; body: string }[] };
   skills: { title: string; groups: readonly { name: string; items: string }[] };
   education: { title: string; items: readonly { name: string; detail: string }[]; languagesTitle: string; languages: readonly { name: string; detail: string }[] };
