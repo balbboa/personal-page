@@ -95,7 +95,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                   <h3 className="text-2xl font-bold tracking-tight">{role.title}</h3>
                   <p className="mt-1 max-w-[42rem] text-petrol-soft">{role.org}</p>
                   <p className="mt-4 max-w-[42rem] text-lg leading-relaxed">{role.summary}</p>
-                  {role.link && <a className="link mt-2 inline-flex min-h-11 items-center font-bold" href={role.link.href}>{role.link.label}<Foreign text={foreign(role.link.href)} /></a>}
+                  {role.link && <a className="link mt-2 inline-flex min-h-11 items-center font-bold" href={role.link.href}><LinkText label={role.link.label} note={foreign(role.link.href)} /></a>}
                   {role.points.length > 0 && (
                     <div className="mt-9 grid gap-x-12 gap-y-9 lg:grid-cols-2">
                       <Points items={role.points.filter((point) => !point.more)} className="max-lg:space-y-9 lg:contents" />
@@ -144,9 +144,8 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                     <p className="mt-3 text-lg text-petrol-soft">{item.what}</p>
                     <p className="mt-4 max-w-[36rem] text-lg leading-relaxed">{item.body}</p>
                     <p className="mt-3 text-petrol-soft">{item.stack}</p>
-                    <a className="dark-pill mt-5 inline-flex min-h-12 items-center rounded-full px-6 font-bold hover:underline" href={link.href}>
-                      {link.label}
-                      <Foreign text={foreign(link.href)} />
+                    <a className="dark-pill mt-5 inline-flex min-h-12 items-center rounded-full px-6 py-1.5 font-bold hover:underline" href={link.href}>
+                      <LinkText label={link.label} note={foreign(link.href)} />
                     </a>
                   </div>
                 </li>
@@ -233,8 +232,9 @@ function Points({ items, className }: { items: Role["points"]; className: string
   );
 }
 
-function Foreign({ text }: { text?: string }) {
-  return text && <span className="ml-1.5 font-normal">({text})</span>;
+/** In one piece, so that its underline is too. */
+function LinkText({ label, note }: { label: string; note?: string }) {
+  return <span>{label}{note && <span className="font-normal"> ({note})</span>}</span>;
 }
 
 function Facts({ items }: { items: readonly { name: string; detail: string }[] }) {
@@ -285,7 +285,7 @@ function OlderProjects({ title, items, foreign }: { title: string; items: readon
                 <Image src={item.image.src} alt={item.image.alt} width={1056} height={400} sizes="(min-width: 768px) 640px, 70vw" className="mt-4 h-auto w-full max-w-[40rem] rounded-lg" />
               )}
             </ProjectRow>
-            {item.link && <a className="link -mt-2 mb-2 ml-20 inline-flex min-h-11 items-center font-bold sm:ml-26" href={item.link.href}>{item.link.label}<Foreign text={foreign(item.link.href)} /></a>}
+            {item.link && <a className="link -mt-2 mb-2 ml-20 inline-flex min-h-11 items-center font-bold sm:ml-26 [details[open]+&]:-mt-6 [details[open]+&]:flex [details[open]+&]:w-fit" href={item.link.href}><LinkText label={item.link.label} note={foreign(item.link.href)} /></a>}
           </li>
         ))}
       </ul>

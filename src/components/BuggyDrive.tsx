@@ -255,7 +255,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
               onClick={start}
               aria-disabled={status === "loading"}
               aria-describedby={status === "paused" ? "drive-help" : undefined}
-              className={`${START} relative overflow-hidden cursor-pointer ${status === "failed" && problem === "graphics" ? "bg-foam" : "dark-pill"}`}
+              className={`${START} relative overflow-hidden cursor-pointer ${status === "failed" && problem === "graphics" ? "light-pill" : "dark-pill"}`}
             >
               {{ idle: copy.start, loading: copy.loading, running: "", paused: copy.resume, failed: copy.retry }[status]}
               {status === "loading" && <span aria-hidden="true" className="loading-bar" />}
@@ -270,7 +270,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
             <div className="flex gap-1.5 sm:gap-2">
               <button type="button" onClick={stop} className={`${BUTTON} dark-pill pointer-events-auto hover:underline`}>{copy.stop}</button>
               <div data-fades className={extra}>
-                <button type="button" onClick={reset} className={`${BUTTON} bg-foam hover:bg-mist`}>{copy.reset}</button>
+                <button type="button" onClick={reset} className={`${BUTTON} light-pill`}>{copy.reset}</button>
               </div>
             </div>
             <div data-fades className={`${extra} flex gap-1.5 sm:gap-2`}>
@@ -303,8 +303,10 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
                   {card.entry && <a className="link pointer-events-auto flex min-h-11 items-center font-bold" href={card.entry} onClick={leave}>{copy.read}</a>}
                   {card.link && (
                     <a className="link pointer-events-auto flex min-h-11 items-center font-bold" href={card.link.href} target="_blank" rel="noopener">
-                      {card.link.label}
-                      <span className="ml-1.5 font-normal">({card.link.foreign && `${card.link.foreign}, `}{copy.newTab})</span>
+                      <span>
+                        {card.link.label}{" "}
+                        <span className="font-normal">({card.link.foreign && `${card.link.foreign}, `}{copy.newTab})</span>
+                      </span>
                     </a>
                   )}
                 </p>
@@ -323,7 +325,7 @@ function ToggleButton({ label, on, onClick, children }: { label: string; on: boo
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-sm font-bold min-[22rem]:px-2.5 min-[22rem]:text-base min-[24rem]:px-3 sm:px-4 ${on ? "dark-pill" : "bg-foam hover:bg-mist"}`}
+      className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-sm font-bold min-[22rem]:px-2.5 min-[22rem]:text-base min-[24rem]:px-3 sm:px-4 ${on ? "dark-pill" : "light-pill"}`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {children}
