@@ -291,7 +291,7 @@ export const en: Content = {
         name: "Muscle-controlled door",
         year: "2017",
         what: "A door and a prosthetic hand that obey the forearm",
-        body: "An armband reads the muscles of the forearm and a Raspberry Pi turns each hand gesture into a command. It opened and closed a real door, and moved a 3D-printed prosthetic hand. I’m the first author of the paper, published in Brazil’s national robotics showcase, MNR 2017.",
+        body: "An armband reads the muscles of the forearm and a Raspberry Pi turns each hand gesture into a command. It opened and closed a real door, and moved a 3D-\u2060printed prosthetic hand. I’m the first author of the paper, published in Brazil’s national robotics showcase, MNR 2017.",
         stack: "Python, Raspberry Pi, Myo armband, Bluetooth",
         link: null,
         access: "Built at UFRN with four co-authors",

@@ -238,7 +238,7 @@ export const pt: Content = {
         stack: "Python, FastAPI, TypeScript, pgvector, Ollama, Tauri",
         link: null,
         access: "Privado",
-        ask: { label: "Pedir uma demonstração por e-mail", subject: "Demonstração do Probatum" },
+        ask: { label: "Pedir uma demonstração por e-\u2060mail", subject: "Demonstração do Probatum" },
         image: null,
       },
       {
@@ -336,7 +336,7 @@ export const pt: Content = {
   },
   contact: {
     title: "Vamos conversar",
-    body: "Estou aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato. Dúvidas sobre algo daqui ou ideias sobre um sistema lento também são bem-vindas. E-mail é o melhor caminho.",
+    body: "Estou aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato. Dúvidas sobre algo daqui ou ideias sobre um sistema lento também são bem-vindas. E-\u2060mail é o melhor caminho.",
     github: "GitHub",
     linkedin: "LinkedIn",
     copy: "Copiar endereço",

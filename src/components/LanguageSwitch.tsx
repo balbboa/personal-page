@@ -19,7 +19,7 @@ export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content
         if (language === locale) {
           return (
             <span key={language} role="img" aria-label={`${language.toUpperCase()}, ${copy.current}`} aria-current="true" className={SLOT}>
-              <span className={`${RAISED} bg-foam`}>
+              <span className={`${RAISED} raised bg-foam`}>
                 <Flag />
                 {language}
               </span>
@@ -39,7 +39,7 @@ export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content
               event.currentTarget.href = section ? `${PATHS[language]}#${section}` : PATHS[language];
             }}
           >
-            <span className={`${RAISED} text-foam transition group-hover:bg-foam/25 motion-reduce:transition-none`}>
+            <span className={`${RAISED} text-foam transition group-hover:bg-foam/25 group-active:bg-foam/40 motion-reduce:transition-none`}>
               <Flag />
               {language}
             </span>

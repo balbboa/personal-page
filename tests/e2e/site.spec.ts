@@ -496,11 +496,99 @@ for (const p of PAGES) {
       await page.goto(p.path);
       const { copy, copied, copyFailed } = p.content.contact;
       await page.getByRole("button", { name: copy }).click();
-      await expect(page.locator("#contact").getByRole("status")).toHaveText(copied);
+      const status = page.locator("#contact").getByRole("status");
+      await expect(status).toHaveText(copied);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("@");
+      // A second press says it again, for as long, and then the words leave.
+      await status.evaluate((el) => {
+        const seen: string[] = [];
+        new MutationObserver(() => seen.push(el.textContent!)).observe(el, { childList: true, characterData: true, subtree: true });
+        Object.assign(window, { seen });
+      });
+      await page.waitForTimeout(2500);
+      await page.getByRole("button", { name: copy }).click();
+      await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["", copied]);
+      await page.waitForTimeout(2500);
+      await expect(status).toHaveText(copied);
+      await expect(status).toBeEmpty({ timeout: 3000 });
+      await page.getByRole("button", { name: copy }).click();
+      await expect(status).toHaveText(copied);
       await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("refused"))));
       await page.getByRole("button", { name: copy }).click();
-      await expect(page.locator("#contact").getByRole("status")).toHaveText(copyFailed);
+      await expect(status).toHaveText(copyFailed);
+      await page.waitForTimeout(4500);
+      await expect(status).toHaveText(copyFailed);
+    });
+
+    test("drawings, links and words keep together", async ({ page }) => {
+      await page.goto(p.path);
+      for (const width of [320, 360, 390, 430, 768, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(() => document.querySelectorAll("details").forEach((row) => (row.open = true)));
+        const found = await page.evaluate(() => {
+          const drawings = [...document.querySelectorAll("#method li")].map((step) => {
+            const left = Math.min(...[...step.querySelectorAll<SVGGraphicsElement>("svg :is(polygon, path, circle)")].map((shape) => {
+              const line = getComputedStyle(shape).stroke === "none" ? 0 : parseFloat(getComputedStyle(shape).strokeWidth) / 2;
+              return shape.getBoundingClientRect().left - line;
+            }));
+            return Math.abs(left - step.getBoundingClientRect().left);
+          });
+          const [see, visit] = [...document.querySelectorAll("#project-pje a")].map((link) => link.getBoundingClientRect());
+          const split: string[] = [];
+          const texts = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) {
+            const text = texts.currentNode as Text;
+            for (const word of text.data.matchAll(/(?<!\p{L})(e|3D)-\u2060?\p{L}+/giu)) {
+              const range = document.createRange();
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              if (range.getClientRects().length > 1) split.push(word[0]);
+            }
+          }
+          const gaps = [...document.querySelectorAll("main a > span > span")].map((note) => {
+            const label = document.createRange();
+            label.selectNodeContents(note.previousSibling!);
+            const [a, b] = [[...label.getClientRects()].at(-1)!, note.getClientRects()[0]];
+            return a.top === b.top ? b.left - a.right : 0;
+          });
+          return { drawings: Math.max(...drawings), links: visit.top - see.bottom, high: Math.min(see.height, visit.height), split, notes: gaps.length, gap: Math.max(...gaps.map(Math.abs)) };
+        });
+        expect(found.drawings, `drawings at ${width}`).toBeLessThanOrEqual(2);
+        expect(Math.abs(found.links), `PJe Mobile 2 at ${width}`).toBeLessThanOrEqual(8);
+        expect(found.high).toBeGreaterThanOrEqual(44);
+        expect(found.split, `words at ${width}`).toEqual([]);
+        expect(found.notes).toBeGreaterThan(0);
+        expect(found.gap, `underlines at ${width}`).toBeLessThan(1);
+      }
+    });
+
+    test("buttons and the current choice show in high contrast", async ({ page }) => {
+      await page.emulateMedia({ forcedColors: "active" });
+      await page.goto(p.path);
+      const look = (el: Element) => {
+        const { outlineStyle, outlineWidth, backgroundColor } = getComputedStyle(el);
+        return { line: outlineStyle === "solid" && parseFloat(outlineWidth) >= 1, backgroundColor };
+      };
+      const ground = await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect((await page.locator("header .raised").evaluate(look)).backgroundColor).not.toBe(ground);
+      for (const button of await page.locator("main :is(.dark-pill, button)").all()) expect((await button.evaluate(look)).line).toBe(true);
+      await startDriving(page, p.start);
+      await page.getByRole("button", { name: p.content.drive.look }).click();
+      for (const button of await page.locator("[data-drive] button").all()) expect((await button.evaluate(look)).line).toBe(true);
+      const [on, off] = [p.content.drive.look, p.content.drive.radio].map((name) => page.getByRole("button", { name }));
+      expect((await on.evaluate(look)).backgroundColor).not.toBe((await off.evaluate(look)).backgroundColor);
+    });
+
+    test("selected text uses the site's colours on every ground", async ({ page }) => {
+      await page.goto(p.path);
+      for (const [text, light] of [["h1", false], ["#drive h2", true], ["#experience h2", false], ["#projects h2", false], ["#method p", true], ["#contact h2", false]] as const) {
+        const selection = await page.locator(text).first().evaluate((el) => {
+          const { backgroundColor, color } = getComputedStyle(el, "::selection");
+          return [backgroundColor, color];
+        });
+        const [petrol, foam] = ["rgb(8, 48, 58)", "rgb(243, 250, 249)"];
+        expect(selection, text).toEqual(light ? [foam, petrol] : [petrol, foam]);
+      }
     });
 
     test("the controls stay reachable on a phone held sideways", async ({ page }) => {
@@ -656,7 +744,7 @@ for (const p of PAGES) {
       await page.goto(p.path);
       const { foreign, items } = p.content.projects;
       for (const { id, link } of items) if (link) {
-        await expect(page.locator(`#project-${id} a[href="${link.href}"]`).last()).toHaveText((p.path === "/" ? ["novas", "pje"] : ["aferium"]).includes(id) ? `${link.label}(${foreign})` : link.label);
+        await expect(page.locator(`#project-${id} a[href="${link.href}"]`).last()).toHaveText((p.path === "/" ? ["novas", "pje"] : ["aferium"]).includes(id) ? `${link.label} (${foreign})` : link.label);
       }
     });
 

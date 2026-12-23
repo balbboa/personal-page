@@ -41,6 +41,22 @@ dd {
   }
 }
 
+/* Selected text swaps the colours of the ground it is on. */
+::selection {
+  background: var(--selection, var(--color-petrol));
+  color: var(--selected, var(--color-foam));
+}
+.bg-petrol,
+.dark-pill {
+  --selection: var(--color-foam);
+  --selected: var(--color-petrol);
+}
+.bg-foam,
+.bg-lagoon {
+  --selection: var(--color-petrol);
+  --selected: var(--color-foam);
+}
+
 /* Light text on a dark button: the focus ring is two-tone, to show on any ground. */
 @layer components {
   .dark-pill {
@@ -50,6 +66,34 @@ dd {
   .dark-pill:focus-visible {
     outline-color: var(--color-petrol);
     box-shadow: 0 0 0 3px var(--color-foam);
+  }
+  .dark-pill:active {
+    background: var(--color-petrol-soft);
+  }
+  .light-pill {
+    background: var(--color-foam);
+  }
+  @media (hover: hover) {
+    .light-pill:hover {
+      background: var(--color-mist);
+    }
+  }
+  .light-pill:active {
+    background: color-mix(in srgb, var(--color-mist), var(--color-petrol) 15%);
+  }
+}
+
+/* High contrast drops background colours, so shape and state need lines and the system's own colours. */
+@media (forced-colors: active) {
+  :is(.dark-pill, .light-pill):not(:focus-visible) {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+  [aria-pressed="true"],
+  .raised {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 }
 

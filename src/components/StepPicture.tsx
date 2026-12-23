@@ -33,9 +33,12 @@ const PICTURES = [
   </g>,
 ];
 
+/** Where each picture begins, so that it lines up with the text below it. */
+const LEFT = [19, 15, 20, 17.5];
+
 export function StepPicture({ step }: { step: number }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 136 92" className="h-24 w-auto">
+    <svg aria-hidden="true" viewBox={`${LEFT[step]} 0 136 92`} className="h-24 w-auto">
       {PICTURES[step]}
     </svg>
   );
