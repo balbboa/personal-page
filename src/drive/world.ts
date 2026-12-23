@@ -1,6 +1,6 @@
 import {
   BufferAttribute, BufferGeometry, InstancedMesh, type Material, Matrix4, type Mesh, MeshBasicMaterial, MeshLambertMaterial, NoToneMapping, Object3D,
-  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, ShaderMaterial, Vector3, WebGLRenderer,
+  PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, ShaderMaterial, type Sprite, Vector3, WebGLRenderer,
 } from "three";
 import { buildBuggy } from "./buggy";
 import { buildBottle, buildCamp, buildDromedary, buildFort, buildMural, buildRocket, buildShip } from "./eggs";
@@ -25,6 +25,10 @@ const FIRST_REST = 15;
 /** Seconds from midday to a starry night while resting, and back while driving. */
 const NIGHTFALL = 26;
 const DAYBREAK = 4;
+/** Names over the projects: how many at once, how tall in pixels, and the strip at the top left to the buttons, which take two rows on a phone. */
+const NAMES = 3;
+const NAME_HEIGHT = 26;
+const CONTROLS = { wide: 72, tall: 124 };
 /** The rocket counts down, climbs out of sight and is back on its pad a while later. */
 const COUNTDOWN = 3;
 const FLIGHT = 14;
@@ -39,6 +43,8 @@ export interface WorldOptions {
   onPlace: (place: PlaceId | null) => void;
   /** The buggy has been still for a while, or is off again. */
   onRest: (resting: boolean) => void;
+  /** The visitor drives for the first time, or for the first time after starting over. */
+  onDrive: () => void;
 }
 
 export interface Controls {
@@ -65,7 +71,9 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
   const camera = new PerspectiveCamera(52, 1, 0.1, 800);
   const swaying: Mesh[] = [];
   /** Each name shows between two distances. */
-  const signs: { sign: Object3D; from: number; to: number }[] = [];
+  const signs: { sign: Sprite; size: number; from: number; to: number }[] = [];
+  /** Height of the picture in CSS pixels. */
+  let viewHeight = 600;
   /** These swing round to show their front to the visitor. */
   const turning: Object3D[] = [];
   const { camp, fire, glow } = buildCamp();
@@ -78,7 +86,7 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     if (sign) scene.add(sign);
     if (id === "morro") {
       sign?.position.set(x, ground + 4, z);
-      if (sign) signs.push({ sign, from: 42, to: Infinity });
+      if (sign) signs.push({ sign, size: sign.scale.y, from: 42, to: Infinity });
       continue;
     }
     let model: Object3D;
@@ -101,7 +109,7 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     if (!sign) continue;
     sign.position.set(x, model.position.y + (id === "ship" ? 15 : id === "dubai" || id === "dromedary" ? 7.4 : 10.4), z);
     // All the names at once would cover each other, so each shows up as the buggy gets closer.
-    signs.push({ sign, from: 0, to: id === "ship" ? 170 : isProject(id) ? 36 : 24 });
+    signs.push({ sign, size: sign.scale.y, from: 0, to: id === "ship" ? 170 : isProject(id) ? 36 : 24 });
   }
   scene.add(rocket);
   const launchpad = placeOf("rocket");
@@ -244,10 +252,6 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     swaying.forEach((link, i) => (link.rotation.z = Math.sin(time * 1.4 + i * 0.7) * 0.09));
     setTime(time);
     rest(dt, real, throttle !== 0 || steer !== 0);
-    for (const { sign, from, to } of signs) {
-      const distance = Math.hypot(position.x - sign.position.x, position.z - sign.position.z);
-      sign.visible = distance > from && distance < to && !resting;
-    }
     for (const model of turning) {
       const turn = Math.atan2(position.x - model.position.x, position.z - model.position.z) - model.rotation.y;
       model.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (dt > 0 ? ease(1.6, dt) : 1);
@@ -257,14 +261,40 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     fire.scale.set(1 + 0.1 * Math.sin(time * 9), 1 + 0.22 * Math.sin(time * 13) * Math.sin(time * 5), 1 + 0.1 * Math.cos(time * 11));
     glow.intensity = 26 * evening * (1 + 0.15 * Math.sin(time * 12));
     follow(dt, throttle !== 0);
+    nameplates();
     const here = placeNear(position.x, position.z);
     if (here !== place) options.onPlace((place = here));
+  }
+
+  /** Shows the nearest names, large enough to read, slid in from the edges of the picture and never over one another. */
+  function nameplates() {
+    camera.updateMatrixWorld();
+    const { 0: perWidth, 5: perHeight } = camera.projectionMatrix.elements;
+    const reach = ({ sign }: { sign: Sprite }) => Math.hypot(position.x - sign.position.x, position.z - sign.position.z);
+    const shown: { x: number; y: number; w: number; h: number }[] = [];
+    for (const plate of signs.toSorted((a, b) => reach(a) - reach(b))) {
+      const { sign, size, from, to } = plate;
+      const distance = reach(plate);
+      const height = Math.max(size, (2 * NAME_HEIGHT) / (viewHeight * perHeight));
+      sign.scale.set((sign.scale.x / sign.scale.y) * height, height, 1);
+      const at = helper.position.copy(sign.position).project(camera);
+      const [w, h] = [(sign.scale.x * perWidth) / 2, (height * perHeight) / 2];
+      const inView = distance > from && distance < to && at.z < 1 && Math.abs(at.x) < 1;
+      const x = clamp(at.x, w - 0.97, 0.97 - w);
+      const y = Math.min(at.y, 1 - (2 * (camera.aspect < 1 ? CONTROLS.tall : CONTROLS.wide)) / viewHeight - h);
+      sign.center.set(0.5 - (x - at.x) / (2 * w), 0.5 - (y - at.y) / (2 * h));
+      sign.visible = !resting && inView && shown.length < NAMES && shown.every((other) => Math.abs(other.x - x) > other.w + w || Math.abs(other.y - y) > other.h + h);
+      if (sign.visible) shown.push({ x, y, w, h });
+    }
   }
 
   /** Doing nothing is rewarded: the afternoon ends, and the stars come out. By the fire they come sooner. */
   function rest(dt: number, real: number, driving: boolean) {
     idle = driving ? 0 : idle + real;
-    if (driving) driven = true;
+    if (driving && !driven) {
+      driven = true;
+      options.onDrive();
+    }
     const still = idle > (driven ? REST : FIRST_REST) && intro === 0 && time - launched > FLIGHT;
     if (still !== resting) options.onRest((resting = still));
     const speed = resting ? (place === "camp" ? 2.5 : 1) / NIGHTFALL : driving ? -1 / DAYBREAK : 0;
@@ -559,8 +589,11 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     resize(width: number, height: number, pixelRatio: number) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
+      viewHeight = height;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      // The picture may stay still after this, so the names are placed again here.
+      nameplates();
     },
     setShadows(on: boolean) {
       sun.castShadow = on;

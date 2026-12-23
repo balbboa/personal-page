@@ -8,7 +8,7 @@ import { pt } from "../../src/content/pt";
 const PRIVATE_TERMS = ".banned-terms";
 const PHONE = /(?:\+?55\D{0,3})?\(?\b(?:55)?84\)?[\s.-]*9?\s?\d{4}[\s.-]?\d{4}\b/;
 /** Claims and projects that must not appear. */
-const UNWANTED = /\bverdict\b|\bs[eê]nior\b|certified|certificad[oa]|\b95\s?%|\b10\s?M\+|10 million|10 milhões/i;
+const UNWANTED = /\bverdict\b|\bs[eê]nior\b|certified|certificad[oa]|\b95\s?%|\b10\s?M\+|10 million|10 milhões|two[- ]factor|\b2FA\b|dois fatores|duas etapas|live updates|atualização ao vivo|Mercure/i;
 
 const PAGES = [
   { path: "/", content: en, lang: "en", other: "/pt", start: "Start driving", resume: "Keep driving", reset: "Start over" },
@@ -50,7 +50,7 @@ for (const p of PAGES) {
       await page.goto(p.path);
       await startDriving(page, p.start);
       const project = p.content.projects.items.map(({ name, year }) => `${name}\\s*${year}`).join("|");
-      const status = page.getByRole("status");
+      const status = stage(page).getByRole("status");
       await expect(page.locator("canvas")).toBeFocused();
       await expect(status).toContainText(p.content.drive.hint.title);
       const axe = await new AxeBuilder({ page }).include("[data-drive]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -84,33 +84,38 @@ for (const p of PAGES) {
         const cdp = await page.context().newCDPSession(page);
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 60 }] });
-        await expect(page.getByRole("status")).toContainText(project, { timeout: 60_000 });
+        await expect(stage(page).getByRole("status")).toContainText(project, { timeout: 60_000 });
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       } else {
         await page.mouse.move(x, y);
         await page.mouse.down();
-        await expect(page.getByRole("status")).toContainText(project, { timeout: 60_000 });
+        await expect(stage(page).getByRole("status")).toContainText(project, { timeout: 60_000 });
         await page.mouse.up();
       }
       // Steering must not scroll the page away.
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
     });
 
-    test("the radio and the look around button switch on and off, and dragging then does not drive", async ({ page }) => {
+    test("the radio and the look around button switch on and off, and dragging then does not drive", async ({ page, isMobile }) => {
       test.slow();
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(p.path);
       await startDriving(page, p.start);
+      await page.keyboard.press("ArrowUp", { delay: 300 });
       const radio = page.getByRole("button", { name: p.content.drive.radio });
       await expect(radio).toHaveAttribute("aria-pressed", "false");
       await radio.click();
       await expect(radio).toHaveAttribute("aria-pressed", "true");
       await radio.click();
       await expect(radio).toHaveAttribute("aria-pressed", "false");
+      await expect(page.locator(".drive-card")).toHaveCSS("opacity", "1");
       const look = page.getByRole("button", { name: p.content.drive.look });
       await look.click();
       await expect(look).toHaveAttribute("aria-pressed", "true");
+      await expect(stage(page).getByRole("status")).toContainText(p.content.drive.looking);
+      // How to drive would contradict it.
+      await expect(page.locator(".drive-card")).toHaveCount(0);
       const box = (await page.locator("canvas").boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
@@ -118,8 +123,16 @@ for (const p of PAGES) {
       await page.mouse.up();
       // Looking is not driving, so the scene still comes to rest and the texts make way for the sunset.
       await expect(stage(page)).toHaveAttribute("data-resting", "true", { timeout: 60_000 });
-      await expect(page.locator(".drive-card")).toHaveCSS("opacity", "1");
-      await expect(page.getByRole("status")).toHaveCSS("opacity", "0");
+      await expect(stage(page).getByRole("status")).toHaveCSS("opacity", "0");
+      // A finger where "Start over" went must not start over, which would bring back the opening words.
+      // A mouse brings the button back by moving there, before it can press.
+      const { x, y, width, height } = (await page.getByRole("button", { name: p.reset }).boundingBox())!;
+      if (isMobile) await page.touchscreen.tap(x + width / 2, y + height / 2);
+      else await page.mouse.move(x + width / 2, y + height / 2);
+      await expect(stage(page).getByRole("status")).toHaveCSS("opacity", "1");
+      await look.click();
+      await expect(look).toHaveAttribute("aria-pressed", "false");
+      await expect(stage(page).getByRole("status")).not.toContainText(p.content.drive.hint.title);
       expect(errors).toEqual([]);
     });
 
@@ -221,7 +234,7 @@ for (const p of PAGES) {
       await expect(stage(page)).toHaveAttribute("data-drive", "running", { timeout: 20_000 });
       // Losing the graphics later must not pull the visitor back from another part of the page.
       await page.keyboard.press("Escape");
-      const email = page.locator('a[href^="mailto:"]');
+      const email = page.locator('#contact a[href^="mailto:"]');
       await email.focus();
       await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
       await expect(stage(page)).toHaveAttribute("data-drive", "failed");
@@ -240,22 +253,141 @@ for (const p of PAGES) {
       await stage(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.getByRole("button", { name: p.start }).click();
       await expect(stage(page)).toHaveAttribute("data-drive", "loading");
-      const email = page.locator('a[href^="mailto:"]');
+      const email = page.locator('#contact a[href^="mailto:"]');
       await email.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
       await email.focus();
       const scrolled = await page.evaluate(() => window.scrollY);
       arrive();
       await expect(stage(page)).toHaveAttribute("data-drive", "paused", { timeout: 20_000 });
       await expect(email).toBeFocused();
-      expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+      // The browser may round the position by a pixel; being pulled back would be thousands.
+      expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThanOrEqual(2);
       await page.getByRole("button", { name: p.resume }).click();
       await expect(stage(page)).toHaveAttribute("data-drive", "running");
+    });
+
+    test("a click without a press, as a screen reader may send, still works a button after the scene was pressed", async ({ page }) => {
+      await page.goto(p.path);
+      await startDriving(page, p.start);
+      await page.locator("canvas").click({ position: { x: 150, y: 250 } });
+      await page.waitForTimeout(700);
+      await page.getByRole("button", { name: p.content.drive.stop }).evaluate((button) => button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+      await expect(stage(page)).toHaveAttribute("data-drive", "paused");
+    });
+
+    test("the opening words leave the buttons free on small phones", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto(p.path);
+      await startDriving(page, p.start);
+      const free = async (when: string) => {
+        for (const size of [{ width: 320, height: 568 }, { width: 360, height: 553 }, { width: 375, height: 553 }]) {
+          await page.setViewportSize(size);
+          const card = (await stage(page).getByRole("status").boundingBox())!;
+          for (const button of await page.locator("[data-drive] button").all()) {
+            const box = (await button.boundingBox())!;
+            expect(box.y + box.height, `${when} at ${size.width}`).toBeLessThanOrEqual(card.y);
+          }
+        }
+      };
+      await free("opening card");
+      await page.getByRole("button", { name: p.content.drive.look }).click();
+      await free("looking around");
+      // The keys still drive while looking, and a place's card is longer.
+      await page.locator("canvas").focus();
+      await page.keyboard.down("ArrowUp");
+      await expect(page.locator(".drive-card")).toHaveCount(1, { timeout: 60_000 });
+      await page.keyboard.up("ArrowUp");
+      await expect(page.locator(".drive-card")).toBeHidden();
+      await free("looking around at a place");
+    });
+
+    test("how to drive and how to stop stay in view until the visitor drives, and hidden buttons take no presses", async ({ page, isMobile }) => {
+      test.slow();
+      const help = isMobile ? p.content.drive.help.touch : p.content.drive.help.keys;
+      const { reset, look } = { reset: p.reset, look: p.content.drive.look };
+      await page.goto(p.path);
+      await startDriving(page, p.start);
+      const status = stage(page).getByRole("status");
+      await expect(status.getByText(help)).toBeVisible();
+      await page.getByRole("button", { name: look }).click();
+      // Buttons stay up under a mouse, so it goes back to the scene.
+      const scene = (await page.locator("canvas").boundingBox())!;
+      if (!isMobile) await page.mouse.move(scene.x + scene.width / 2, scene.y + scene.height / 2);
+      const spot = (await page.getByRole("button", { name: reset }).boundingBox())!;
+      const [x, y] = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+      const target = () => page.evaluate(([left, top]) => document.elementFromPoint(left, top)!.tagName, [x, y]);
+      await expect(stage(page)).toHaveAttribute("data-resting", "true", { timeout: 60_000 });
+      await expect.poll(target).toBe("CANVAS");
+      await expect(status).toHaveCSS("opacity", "1");
+      await expect(page.getByRole("button", { name: p.content.drive.stop })).toBeInViewport();
+      expect(await page.getByRole("button", { name: p.content.drive.stop }).evaluate((el) => { for (let at: Element | null = el; at; at = at.parentElement) if (getComputedStyle(at).opacity !== "1") return false; return true; })).toBe(true);
+      // A finger there only wakes the buttons, even while pressing looks around instead of driving; a mouse wakes them by moving.
+      if (isMobile) await page.touchscreen.tap(x, y);
+      else await page.mouse.move(x, y);
+      await expect(stage(page)).toHaveAttribute("data-drive", "running");
+      await expect.poll(target).toBe("BUTTON");
+      await page.getByRole("button", { name: look }).click();
+      await expect(page.getByRole("button", { name: look })).toHaveAttribute("aria-pressed", "false");
+      await page.keyboard.press("Escape");
+      await expect(stage(page).getByText(help)).toBeVisible();
+    });
+
+    test("the hero leads to the live products and to contact", async ({ page }) => {
+      for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(size);
+        await page.goto(p.path);
+        for (const [name, id] of [[p.content.hero.live, "projects"], [p.content.hero.write, "contact"]]) {
+          const link = page.getByRole("link", { name });
+          await expect(link).toBeInViewport({ ratio: 1 });
+          await expect(link).toHaveAttribute("href", `#${id}`);
+        }
+      }
+    });
+
+    test("the header holds at every width, and marking a link moves no other", async ({ page }) => {
+      for (const width of [320, 390, 768, 1024]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(p.path);
+        const name = page.locator('header a[href="#top"]');
+        expect((await name.boundingBox())!.height, `name at ${width}`).toBeLessThan(50);
+        const across = () => page.evaluate(() => {
+          const row = document.querySelector("header ul")!;
+          return [...row.querySelectorAll("a")].map((a) => Math.round(a.getBoundingClientRect().left + row.scrollLeft));
+        });
+        const before = await across();
+        await page.locator("#skills").evaluate((el) => el.scrollIntoView());
+        await expect(page.locator("header [aria-current=true][href]")).toHaveAttribute("href", "#skills");
+        await expect(page.locator('header a[href="#skills"]')).toBeInViewport({ ratio: 1 });
+        expect(await across()).toEqual(before);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `page at ${width}`).toBeLessThanOrEqual(0);
+      }
+    });
+
+    test("the address can be copied, and says so only when it was", async ({ page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.goto(p.path);
+      const { copy, copied, copyFailed } = p.content.contact;
+      await page.getByRole("button", { name: copy }).click();
+      await expect(page.locator("#contact").getByRole("status")).toHaveText(copied);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("@");
+      await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error("refused"))));
+      await page.getByRole("button", { name: copy }).click();
+      await expect(page.locator("#contact").getByRole("status")).toHaveText(copyFailed);
     });
 
     test("the controls stay reachable on a phone held sideways", async ({ page }) => {
       await page.setViewportSize({ width: 740, height: 360 });
       await page.goto(p.path);
       await startDriving(page, p.start);
+      await page.getByRole("button", { name: p.content.drive.look }).click();
+      for (const size of [{ width: 844, height: 390 }, { width: 740, height: 360 }]) {
+        await page.setViewportSize(size);
+        const card = (await stage(page).getByRole("status").boundingBox())!;
+        for (const button of await page.locator("[data-drive] button").all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.y + box.height, `buttons above the card at ${size.width}`).toBeLessThanOrEqual(card.y);
+        }
+      }
       const reachable = await page.locator("[data-drive] button").evaluateAll((buttons) =>
         buttons.every((el) => {
           const box = el.getBoundingClientRect();
@@ -270,13 +402,20 @@ for (const p of PAGES) {
     test("the section links work at this size and mark the section being read", async ({ page }) => {
       await page.goto(p.path);
       const nav = page.getByRole("navigation");
-      for (const id of ["projects", "contact"]) {
+      for (const id of [...SECTIONS, "drive"]) {
         await nav.locator(`a[href="#${id}"]`).click();
         await expect(page.locator(`#${id} h2`).first()).toBeInViewport();
         await expect(nav.locator("[aria-current]")).toHaveAttribute("href", `#${id}`);
+        await expect(nav.locator("[aria-current]")).toBeInViewport({ ratio: 1 });
         const covered = await page.evaluate((target) => document.querySelector("header")!.getBoundingClientRect().bottom - document.getElementById(target)!.getBoundingClientRect().top, id);
         expect(covered).toBeLessThanOrEqual(1);
       }
+      // Back at the top nothing is marked, and the row starts from its first link again.
+      await nav.locator('a[href="#contact"]').click();
+      await expect(nav.locator("[aria-current]")).toHaveAttribute("href", "#contact");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(nav.locator("[aria-current]")).toHaveCount(0);
+      await expect(nav.locator('a[href="#drive"]')).toBeInViewport({ ratio: 1 });
     });
 
     test("the language switch shows both flags, with the current one raised", async ({ page }) => {
@@ -285,7 +424,7 @@ for (const p of PAGES) {
       await expect(control.locator("svg")).toHaveCount(2);
       await expect(control.getByRole("img", { name: p.content.nav.current })).toHaveAttribute("aria-current", "true");
       await expect(control.getByRole("link", { name: p.content.nav.switchTo })).toHaveAttribute("href", p.other);
-      await expect(control).toHaveText("");
+      await expect(control).toHaveText("enpt");
     });
 
     test("every link and button is big enough for a thumb", async ({ page }) => {
@@ -326,8 +465,9 @@ for (const p of PAGES) {
       await page.goto(p.path);
       await expect(page.locator("#drive")).toContainText("Ponta Negra");
       await expect(page.locator("[data-demo]")).toBeHidden();
-      for (const { link } of p.content.projects.items) if (link) await expect(page.locator(`#projects a[href="${link.href}"]`)).toBeVisible();
-      await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
+      for (const { link } of p.content.projects.items) if (link) await expect(page.locator(`#projects a[href="${link.href}"]`).last()).toBeVisible();
+      await expect(page.getByRole("button", { name: p.content.contact.copy })).toBeHidden();
+      await expect(page.locator('#contact a[href^="mailto:"]')).toBeVisible();
       await context.close();
     });
 
@@ -398,8 +538,9 @@ test("keyboard focus is visible on every stop", async ({ page }) => {
 });
 
 test("unknown addresses get a 404 page with a way home", async ({ page }) => {
-  const response = await page.goto("/xx/old-link");
-  expect(response!.status()).toBe(404);
+  for (const path of ["/pt/xx", "/xx/old-link"]) expect((await page.goto(path))!.status()).toBe(404);
+  for (const href of ["/#projects", "/#contact", "/pt#projects", "/pt#contact"]) await expect(page.locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(page.locator("main img")).toBeVisible();
   await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/pt");
 });

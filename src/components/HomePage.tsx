@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n";
 import { LINKS } from "@/lib/links";
 import { personLd } from "@/lib/seo";
 import { BuggyDrive, type Sign } from "./BuggyDrive";
+import { CopyEmail } from "./CopyEmail";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { SectionNav } from "./SectionNav";
 import { StepPicture } from "./StepPicture";
@@ -35,8 +36,8 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
       </a>
 
       <header className="sticky top-0 z-10 bg-lagoon">
-        <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-6 md:h-16 md:flex-nowrap`}>
-          <a href="#top" className="flex min-h-11 items-center text-lg font-extrabold md:mr-auto">Arthur Balboa</a>
+        <div className={`${WRAP} flex flex-wrap items-center justify-between max-lg:pt-1.5 lg:h-16 lg:flex-nowrap lg:gap-x-6`}>
+          <a href="#top" className="flex min-h-11 items-center whitespace-nowrap text-lg font-extrabold lg:mr-auto">Arthur Balboa</a>
           <SectionNav copy={nav} />
           <LanguageSwitch locale={locale} copy={nav} />
         </div>
@@ -49,6 +50,10 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
               <h1 className="text-[clamp(2.4rem,6vw,4.75rem)] font-extrabold leading-[1.02] tracking-[-0.03em]">{hero.title}</h1>
               <p className="mt-7 max-w-[34rem] text-lg leading-relaxed sm:text-xl sm:leading-relaxed">{hero.body}</p>
               <p className="mt-4 max-w-[34rem] text-lg leading-relaxed">{hero.away}</p>
+              <p className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2 text-lg font-bold">
+                <a className="dark-pill inline-flex min-h-12 items-center rounded-full px-6 hover:underline" href="#projects">{hero.live}</a>
+                <a className="link inline-flex min-h-12 items-center" href="#contact">{hero.write}</a>
+              </p>
             </div>
             <Image
               src="/portrait.webp"
@@ -85,7 +90,10 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                     <dl className="mt-9 grid gap-x-12 gap-y-9 lg:grid-cols-2">
                       {role.points.map((point) => (
                         <div key={point.title}>
-                          <dt className="text-xl font-bold leading-snug tracking-tight">{point.title}</dt>
+                          <dt className="text-xl font-bold leading-snug tracking-tight">
+                            <span className="block text-base font-normal tracking-normal text-petrol-soft">{point.product}</span>
+                            {point.title}
+                          </dt>
                           <dd className="mt-2 max-w-[35rem] leading-relaxed">{point.body}</dd>
                         </div>
                       ))}
@@ -103,14 +111,16 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
             <ul className="mt-12 space-y-16 sm:space-y-20">
               {projects.items.map(({ image, link, ...item }) => image && link && (
                 <li key={item.id} className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                  <Image
-                    src={image.src}
-                    alt={image.alt}
-                    width={1200}
-                    height={750}
-                    sizes="(min-width: 1152px) 610px, (min-width: 1024px) 54vw, 92vw"
-                    className="h-auto w-full rounded-lg outline outline-mist"
-                  />
+                  <a href={link.href} className="rounded-lg">
+                    <Image
+                      src={image.src}
+                      alt={`${link.label}. ${image.alt}`}
+                      width={1200}
+                      height={750}
+                      sizes="(min-width: 1152px) 610px, (min-width: 1024px) 54vw, 92vw"
+                      className="h-auto w-full rounded-lg outline outline-mist transition-[outline-color] hover:outline-2 hover:outline-petrol"
+                    />
+                  </a>
                   <div>
                     <h3 className="text-3xl font-extrabold tracking-tight">{item.name}</h3>
                     <p className="mt-1 text-lg font-semibold text-petrol-soft">{item.year}</p>
@@ -175,6 +185,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
               <p className="mt-6 text-xl font-bold sm:text-3xl">
                 <a className="link inline-flex min-h-11 items-center" href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
               </p>
+              <CopyEmail copy={contact} />
               <p className="mt-3 flex gap-8 text-lg font-semibold">
                 <a className="link inline-flex min-h-11 items-center" href={LINKS.github}>{contact.github}</a>
                 <a className="link inline-flex min-h-11 items-center" href={LINKS.linkedin}>{contact.linkedin}</a>
@@ -214,7 +225,8 @@ function ProjectList({ title, items }: { title: string; items: readonly Project[
               <p className="mt-1 text-lg text-petrol-soft">{item.what}</p>
               <p className="mt-3 max-w-[36rem] leading-relaxed">{item.body}</p>
               <p className="mt-2 text-petrol-soft">{item.stack}</p>
-              {item.access && <p className="mt-2 font-semibold">{item.access}</p>}
+              {item.access && <p className="mt-2">{item.access}</p>}
+              {item.ask && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={`mailto:${LINKS.email}?subject=${encodeURIComponent(item.ask.subject)}`}>{item.ask.label}</a>}
               {item.link && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={item.link.href}>{item.link.label}</a>}
               {item.image && (
                 <Image src={item.image.src} alt={item.image.alt} width={1056} height={400} sizes="(min-width: 768px) 450px, 80vw" className="mt-4 h-auto w-full rounded-lg" />
