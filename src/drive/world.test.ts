@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh } from "three";
+import { Frustum, InstancedMesh, Matrix4, Mesh, Sprite, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { groundHeight, isProject, laneX, PLACES, shoreX, START, WATER, WORLD, type PlaceId } from "./terrain";
 import { buildScenery } from "./scenery";
@@ -10,24 +10,27 @@ vi.mock("three", async (original) => ({
   WebGLRenderer: class {
     shadowMap = {};
     render() {}
+    setPixelRatio() {}
+    setSize() {}
     dispose() {}
   },
 }));
 const context = new Proxy({}, {
-  get: (_, key) => (key === "measureText" ? () => ({ width: 200 }) : key === "createRadialGradient" ? () => ({ addColorStop() {} }) : () => {}),
+  get: (_, key) => (key === "measureText" ? (text: string) => ({ width: text.length * 24 }) : key === "createRadialGradient" ? () => ({ addColorStop() {} }) : () => {}),
   set: () => true,
 });
 vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
 vi.stubGlobal("Path2D", class {});
 
 function drive() {
-  const seen = { place: null as PlaceId | null, resting: false };
+  const seen = { place: null as PlaceId | null, resting: false, drives: 0 };
   const world = createWorld({} as HTMLCanvasElement, {
-    signs: Object.fromEntries(PLACES.map(({ id }) => [id, { text: id }])) as WorldOptions["signs"],
+    signs: Object.fromEntries(PLACES.map(({ id }) => [id, { text: "Novas Transportadoras", year: "2026" }])) as WorldOptions["signs"],
     fontFamily: "serif",
     calm: false,
     onPlace: (place) => (seen.place = place),
     onRest: (resting) => (seen.resting = resting),
+    onDrive: () => seen.drives++,
   });
   /** Steers towards a point until `done`, or gives up after some seconds. */
   const goTo = (x: number, z: number, seconds: number, done: () => boolean = () => false) => {
@@ -54,6 +57,37 @@ describe("driving", () => {
       });
     }
     expect(met.filter(isProject)).toEqual(PLACES.map(({ id }) => id).filter(isProject).toReversed());
+  });
+
+  it.each([["a phone", 360, 562, 112], ["a phone held sideways", 740, 272, 60], ["a desktop", 1440, 684, 68]])("names at most three places at once on %s, whole and apart", (_, width, height, buttons) => {
+    const { world, seen, goTo } = drive();
+    world.resize(width, height, 1);
+    let most = 0;
+    for (let z = START.z - 8; z > -56; z -= 2) {
+      goTo(laneX(z), z, 5, () => world.where().z < z + 3);
+      const names: { x: number; y: number; w: number; h: number }[] = [];
+      world.scene.traverse((object) => {
+        if (!(object instanceof Sprite) || !object.visible) return;
+        object.updateMatrixWorld();
+        const view = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(world.camera.projectionMatrix, world.camera.matrixWorldInverse));
+        expect(!object.frustumCulled || view.intersectsSprite(object), "a name that takes a place is drawn").toBe(true);
+        const { x, y } = object.position.clone().project(world.camera) as Vector3;
+        const w = (object.scale.x * world.camera.projectionMatrix.elements[0] * width) / 4;
+        const h = (object.scale.y * world.camera.projectionMatrix.elements[5] * height) / 4;
+        names.push({ x: ((x + 1) * width) / 2 + (0.5 - object.center.x) * 2 * w, y: ((1 - y) * height) / 2 - (0.5 - object.center.y) * 2 * h, w, h });
+      });
+      most = Math.max(most, names.length);
+      expect(names.length).toBeLessThanOrEqual(3);
+      for (const [i, { x, y, w, h }] of names.entries()) {
+        expect(x - w).toBeGreaterThanOrEqual(0);
+        expect(x + w).toBeLessThanOrEqual(width);
+        expect(y - h).toBeGreaterThan(buttons);
+        expect(2 * h).toBeGreaterThan(25);
+        for (const other of names.slice(i + 1)) expect(Math.abs(other.x - x) > other.w + w - 0.01 || Math.abs(other.y - y) > other.h + h - 0.01).toBe(true);
+      }
+    }
+    expect(most).toBeGreaterThan(1);
+    expect(seen.drives).toBe(1);
   });
 
   it("climbs Morro do Careca, and comes down on the beach behind it", () => {
@@ -89,6 +123,7 @@ describe("driving", () => {
       for (let i = 0; i < seconds * 60; i++) world.step(1 / 60, { throttle, steer: 0 });
     };
     // Long enough to read the opening card.
+    expect(seen.drives).toBe(0);
     wait(14);
     expect(seen.resting).toBe(false);
     wait(2);

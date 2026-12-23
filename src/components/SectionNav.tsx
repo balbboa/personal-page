@@ -1,10 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Content } from "@/content/types";
 import { readingSection } from "@/lib/reading-section";
 
-const SECTIONS = ["experience", "projects", "method", "skills", "contact"] as const;
+const SECTIONS = ["drive", "experience", "projects", "method", "skills", "contact"] as const;
 
 function subscribe(onChange: () => void) {
   window.addEventListener("scroll", onChange, { passive: true });
@@ -15,19 +15,31 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Links to every section, with the one being read marked. */
+/** Links to every section, with the one being read marked. Below lg they sit in a row that scrolls sideways. */
 export function SectionNav({ copy }: { copy: Content["nav"] }) {
   const current = useSyncExternalStore(subscribe, readingSection, () => "");
+  const row = useRef<HTMLUListElement>(null);
+
+  // Moves only the row: scrollIntoView would also move the page.
+  useEffect(() => {
+    const link = row.current?.querySelector("[aria-current]");
+    if (!link) {
+      row.current?.scrollTo({ left: 0 });
+      return;
+    }
+    const [outer, inner] = [row.current!.getBoundingClientRect(), link.getBoundingClientRect()];
+    row.current!.scrollBy({ left: inner.left + inner.width / 2 - outer.left - outer.width / 2 });
+  }, [current]);
+
   return (
-    <nav aria-label={copy.label} className="max-md:order-last max-md:w-full">
-      <ul className="flex justify-between gap-x-2 max-[22rem]:text-sm md:gap-x-6">
+    <nav aria-label={copy.label} className="max-lg:order-last max-lg:-mx-5 max-lg:w-[calc(100%+2.5rem)] sm:max-lg:-mx-8 sm:max-lg:w-[calc(100%+4rem)]">
+      <ul ref={row} className="section-row flex gap-x-5 overflow-x-auto scroll-smooth px-5 motion-reduce:scroll-auto sm:px-8 lg:gap-x-6 lg:overflow-visible lg:px-0">
         {SECTIONS.map((id) => (
-          // Five links do not fit on a phone; Skills sits right above Contact, so it is the one to drop.
-          <li key={id} className={id === "skills" ? "max-md:hidden" : undefined}>
+          <li key={id}>
             <a
               href={`#${id}`}
               aria-current={current === id ? "true" : undefined}
-              className="flex min-h-11 items-center decoration-3 underline-offset-[0.35em] hover:underline aria-[current]:font-bold aria-[current]:underline"
+              className="flex min-h-11 items-center font-medium decoration-3 underline-offset-[0.35em] hover:underline focus-visible:-outline-offset-3 aria-[current]:underline"
             >
               {copy[id]}
             </a>

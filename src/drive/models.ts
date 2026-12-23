@@ -244,6 +244,8 @@ export function buildSign({ text, year }: SignText, fontFamily: string) {
   map.colorSpace = SRGBColorSpace;
   const sign = new Sprite(new SpriteMaterial({ map, fog: false, depthTest: false, transparent: true, sizeAttenuation: false }));
   sign.renderOrder = 2;
+  // The world slides names into the picture, which the renderer does not take into account when it skips what is outside.
+  sign.frustumCulled = false;
   const size = year ? 0.03 : 0.04;
   sign.scale.set((size * canvas.width) / canvas.height, size, 1);
   return sign;

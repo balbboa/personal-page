@@ -21,6 +21,13 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
   /** The opening card goes away for good once somewhere has been visited. */
   const [settled, setSettled] = useState(false);
   const [resting, setResting] = useState(false);
+  /** Whether the visitor has driven yet: until then, how to drive stays in view. */
+  const [driven, setDriven] = useState(false);
+  /** A press or the mouse brings the buttons back for a moment while the scene rests. */
+  const [awake, setAwake] = useState(false);
+  const dozing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** When a press on the scene last ended, or 0 if the last press was elsewhere. The scene keeps a press that slides off it. */
+  const released = useRef(0);
   const [radio, setRadio] = useState(false);
   const [looking, setLooking] = useState(false);
   const [place, setPlace] = useState<PlaceId | null>(null);
@@ -50,6 +57,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
     near.observe(stage.current!);
     return () => {
       near.disconnect();
+      clearTimeout(dozing.current);
       game.current?.dispose();
       game.current = null;
     };
@@ -86,7 +94,11 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
             setPlace(next);
             if (next) setSettled(true);
           },
-          onRest: setResting,
+          onRest: (next) => {
+            setResting(next);
+            if (next && underMouse()) stayUp();
+          },
+          onDrive: () => setDriven(true),
           onLost: () => fail("graphics"),
         });
       } catch {
@@ -116,6 +128,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
     setAttempt((count) => count + 1);
     setPlace(null);
     setSettled(false);
+    setDriven(false);
     setResting(false);
     setRadio(false);
     setLooking(false);
@@ -126,6 +139,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
     game.current?.reset();
     setPlace(null);
     setSettled(false);
+    setDriven(false);
     canvas.current?.focus({ preventScroll: true });
   }
 
@@ -145,18 +159,51 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
     canvas.current?.focus({ preventScroll: true });
   }
 
+  /** Whether a mouse is on one of the buttons that fade. A finger leaves nothing there, though browsers may say so. */
+  const underMouse = () => window.matchMedia("(hover: hover)").matches && !!stage.current?.querySelector("[data-fades]:hover");
+
+  /** Keeps the buttons up for a moment, and for as long as the mouse is on them. */
+  function stayUp() {
+    clearTimeout(dozing.current);
+    setAwake(true);
+    dozing.current = setTimeout(() => (underMouse() ? stayUp() : setAwake(false)), 4000);
+  }
+
   const running = status === "running";
   const card: (Card & Partial<Sign>) | null = place ? places[place] : settled ? null : copy.hint;
-  // Nothing covers the sunset, except a card with a link to follow. The buttons come back for a pointer or the keyboard.
-  const fade = (away: boolean) => `transition-opacity duration-1000 motion-reduce:transition-none ${away ? "opacity-0" : ""}`;
+  // Little covers the sunset: the way out, a card with a link to follow, and how to drive for those who have not yet.
+  const away = resting && !awake;
+  const fade = (gone: boolean) => `transition-opacity motion-reduce:transition-none ${gone ? "opacity-0 duration-1000" : "duration-200"}`;
+  /** Buttons out of sight take no presses, but the keyboard still finds them. */
+  const extra = `${fade(away)} ${away ? "pointer-events-none focus-within:pointer-events-auto focus-within:opacity-100" : "pointer-events-auto"}`;
+  /** Once driving, the opening card shrinks to the controls, to leave room on a phone. Looking around has its own. */
+  const opening = !place && !settled;
+  const brief = opening && driven;
+  const help = (
+    <>
+      <span className="pointer-coarse:hidden">{copy.help.keys}</span>
+      <span className="hidden pointer-coarse:inline">{copy.help.touch}</span>
+    </>
+  );
 
   return (
     <div
       ref={stage}
       data-drive={status}
       data-resting={resting}
+      onPointerDownCapture={() => resting && stayUp()}
+      onPointerUpCapture={(event) => {
+        released.current = event.target === canvas.current ? event.timeStamp : 0;
+      }}
+      onPointerMove={(event) => resting && event.pointerType === "mouse" && stayUp()}
+      onClickCapture={(event) => {
+        // A press on the scene must not also click a button that came back under the finger.
+        // Only its own click is dropped: screen readers may click with no press at all.
+        const own = released.current > 0 && event.timeStamp - released.current < 500;
+        if (event.detail && own && event.target !== canvas.current) event.stopPropagation();
+      }}
       onKeyDown={(event) => running && event.key === "Escape" && stop()}
-      className="relative h-[min(76svh,46rem)] min-h-[min(26rem,calc(100svh-5.5rem))] overflow-hidden bg-lagoon text-petrol"
+      className="relative h-[min(76svh,46rem)] min-h-[min(26rem,calc(100svh-6rem))] overflow-hidden bg-lagoon text-petrol"
     >
       <canvas
         key={attempt}
@@ -179,26 +226,32 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
               {problem === "download" ? copy.offline : copy.failed}
             </p>
           )}
+          {status === "paused" && <p id="drive-help" className="mb-4 max-w-[34rem] rounded-2xl bg-foam px-6 py-4 [@media(max-height:30rem)]:text-sm">{help}</p>}
+          <p role="status" className="sr-only">{status === "loading" ? copy.loading : ""}</p>
           <button
             ref={button}
             type="button"
             onClick={start}
             aria-disabled={status === "loading"}
-            className="dark-pill min-h-14 cursor-pointer rounded-full px-9 text-xl font-extrabold transition-transform hover:scale-105 active:scale-100 motion-reduce:transition-none"
+            aria-describedby={status === "paused" ? "drive-help" : undefined}
+            className="dark-pill relative min-h-14 overflow-hidden cursor-pointer rounded-full px-9 text-xl font-extrabold transition-transform hover:scale-105 active:scale-100 motion-reduce:transition-none"
           >
             {{ idle: copy.start, loading: copy.loading, running: "", paused: copy.resume, failed: copy.retry }[status]}
+            {status === "loading" && <span aria-hidden="true" className="loading-bar" />}
           </button>
         </div>
       )}
 
       {running && (
         <>
-          <div className={`${fade(resting)} focus-within:opacity-100 hover:opacity-100 pointer-events-none absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-x-2 gap-y-2 sm:inset-x-6 sm:top-6`}>
-            <div className="pointer-events-auto flex gap-2">
-              <button type="button" onClick={stop} className={`${BUTTON} dark-pill`}>{copy.stop}</button>
-              <button type="button" onClick={reset} className={`${BUTTON} bg-foam`}>{copy.reset}</button>
+          <div className={`pointer-events-none absolute inset-x-4 top-4 flex flex-wrap items-start justify-between gap-x-2 gap-y-2 sm:inset-x-6 sm:top-6`}>
+            <div className="flex gap-2">
+              <button type="button" onClick={stop} className={`${BUTTON} dark-pill pointer-events-auto hover:underline`}>{copy.stop}</button>
+              <div data-fades className={extra}>
+                <button type="button" onClick={reset} className={`${BUTTON} bg-foam hover:bg-mist`}>{copy.reset}</button>
+              </div>
             </div>
-            <div className="pointer-events-auto ml-auto flex gap-2">
+            <div data-fades className={`${extra} ml-auto flex gap-2`}>
               <ToggleButton label={copy.radio} on={radio} onClick={toggleRadio}>
                 <path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" />
               </ToggleButton>
@@ -207,16 +260,23 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
               </ToggleButton>
             </div>
           </div>
-          <div role="status" className={`${fade(resting && !card?.link)} pointer-events-none absolute bottom-4 left-4 max-w-[min(24rem,calc(100%-2rem))] sm:bottom-6 sm:left-6 [@media(max-height:30rem)]:max-w-56 [@media(max-height:30rem)]:text-sm`}>
-            {card && <div key={card.title + card.body} className="drive-card rounded-2xl bg-foam px-5 py-4">
-              <p className="text-xl font-extrabold tracking-tight">
-                {card.title}
-                {card.year && <span className="ml-3 text-base font-semibold text-petrol-soft">{card.year}</span>}
-              </p>
-              <p className="mt-1 leading-snug">{card.body}</p>
+          <div role="status" className={`${fade(away && driven && !card?.link)} pointer-events-none absolute bottom-4 left-4 max-w-[min(24rem,calc(100%-2rem))] sm:bottom-6 sm:left-6 [@media(max-height:30rem)]:bottom-2 [@media(max-height:30rem)]:max-w-[calc(100%-2rem)] [@media(max-height:30rem)]:text-sm`}>
+            {looking && <p className="mb-2 w-fit rounded-2xl bg-petrol px-4 py-2 font-semibold text-foam">{copy.looking}</p>}
+            {card && !(opening && looking) && <div key={card.title + card.body} className={`drive-card w-fit rounded-2xl bg-foam px-5 py-4 [@media(max-height:30rem)]:py-2 ${looking ? "max-sm:hidden [@media(max-height:30rem)]:hidden" : ""}`}>
+              {!brief && (
+                <>
+                  <p className="text-xl font-extrabold tracking-tight">
+                    {card.title}
+                    {card.year && <span className="ml-3 text-base font-semibold text-petrol-soft">{card.year}</span>}
+                  </p>
+                  <p className="mt-1 leading-snug">{card.body}</p>
+                </>
+              )}
+              {opening && <p className={`leading-snug ${brief ? "" : "mt-2"}`}>{help}</p>}
               {card.link && (
                 <a className="link pointer-events-auto flex min-h-11 w-fit items-center font-bold" href={card.link.href} target="_blank" rel="noopener">
                   {card.link.label}
+                  <span className="ml-1.5 font-normal">({copy.newTab})</span>
                 </a>
               )}
             </div>}
@@ -227,19 +287,18 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
   );
 }
 
-/** An icon on phones, with its name beside it where there is room. */
 function ToggleButton({ label, on, onClick, children }: { label: string; on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full font-bold sm:px-4 ${on ? "dark-pill" : "bg-foam"}`}
+      className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 font-bold ${on ? "dark-pill" : "bg-foam hover:bg-mist"}`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>
-      <span className="max-sm:sr-only">{label}</span>
+      {label}
     </button>
   );
 }

@@ -12,8 +12,8 @@ export interface Role {
   /** The product of this job, when anyone can see it. */
   link?: { href: string; label: string };
   summary: string;
-  /** Each point leads with its result; the body says where and how. */
-  points: readonly { title: string; body: string }[];
+  /** Each point names the product, leads with the result, and then says what Arthur did. */
+  points: readonly { product: string; title: string; body: string }[];
 }
 
 export interface Project {
@@ -28,6 +28,8 @@ export interface Project {
   link: { href: string; label: string } | null;
   /** How it was made or who can see it. */
   access: string | null;
+  /** A way to ask for a look at something private. */
+  ask?: { label: string; subject: string };
   image: { src: string; alt: string } | null;
   /** Too early to stand beside the finished ones. */
   early?: true;
@@ -36,8 +38,8 @@ export interface Project {
 /** Every language implements this in full: a missing key fails the typecheck. */
 export interface Content {
   meta: { title: string; description: string; jobTitle: string; ogAlt: string };
-  nav: { skip: string; label: string; experience: string; projects: string; method: string; skills: string; contact: string; language: string; current: string; switchTo: string };
-  hero: { title: string; body: string; away: string; portraitAlt: string };
+  nav: { skip: string; label: string; drive: string; experience: string; projects: string; method: string; skills: string; contact: string; language: string; current: string; switchTo: string };
+  hero: { title: string; body: string; away: string; live: string; write: string; portraitAlt: string };
   drive: {
     title: string;
     body: string;
@@ -56,6 +58,11 @@ export interface Content {
     radio: string;
     /** Turns dragging into looking around. */
     look: string;
+    /** Shown while dragging looks around. */
+    looking: string;
+    newTab: string;
+    /** How to drive, for each kind of input. */
+    help: { touch: string; keys: string };
     hint: Card;
     /** The hill, the ship and the easter eggs, which nothing else on the page mentions. */
     sights: Record<SightId, Card & { sign?: string }>;
@@ -69,5 +76,5 @@ export interface Content {
   method: { title: string; body: string; steps: readonly { title: string; body: string }[] };
   skills: { title: string; groups: readonly { name: string; items: string }[] };
   education: { title: string; items: readonly { name: string; detail: string }[]; languagesTitle: string; languages: readonly { name: string; detail: string }[] };
-  contact: { title: string; body: string; github: string; linkedin: string };
+  contact: { title: string; body: string; github: string; linkedin: string; copy: string; copied: string; copyFailed: string };
 }

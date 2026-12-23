@@ -4,11 +4,11 @@ import type { Content } from "@/content/types";
 import { HREFLANG, PATHS, type Locale } from "@/lib/i18n";
 import { readingSection } from "@/lib/reading-section";
 
-const SLOT = "flex h-11 w-14 items-center justify-center rounded-full";
-const RAISED = "flex h-9 w-12 items-center justify-center rounded-full";
+const SLOT = "flex h-11 items-center px-0.5 rounded-full";
+const RAISED = "flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-bold uppercase lg:px-2.5";
 
 /**
- * A two-position switch, one flag per language, with the current one raised.
+ * A two-position switch, one flag and code per language, with the current one raised.
  * The other flag is a plain link; with JavaScript it also keeps the section being read.
  */
 export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content["nav"] }) {
@@ -18,9 +18,10 @@ export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content
         const Flag = language === "en" ? UnitedStates : Brazil;
         if (language === locale) {
           return (
-            <span key={language} role="img" aria-label={copy.current} aria-current="true" title={copy.current} className={SLOT}>
+            <span key={language} role="img" aria-label={`${language.toUpperCase()}, ${copy.current}`} aria-current="true" className={SLOT}>
               <span className={`${RAISED} bg-foam`}>
                 <Flag />
+                {language}
               </span>
             </span>
           );
@@ -31,16 +32,16 @@ export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content
             href={PATHS[language]}
             hrefLang={HREFLANG[language]}
             lang={HREFLANG[language]}
-            aria-label={copy.switchTo}
-            title={copy.switchTo}
+            aria-label={`${language.toUpperCase()}, ${copy.switchTo}`}
             className={`group ${SLOT} focus-visible:outline-foam focus-visible:-outline-offset-4`}
             onClick={(event) => {
               const section = readingSection();
               event.currentTarget.href = section ? `${PATHS[language]}#${section}` : PATHS[language];
             }}
           >
-            <span className={`${RAISED} opacity-75 transition group-hover:bg-foam/25 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none`}>
+            <span className={`${RAISED} text-foam transition group-hover:bg-foam/25 motion-reduce:transition-none`}>
               <Flag />
+              {language}
             </span>
           </a>
         );
