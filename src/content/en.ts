@@ -24,10 +24,11 @@ export const en: Content = {
   },
   hero: {
     title: "I make slow systems fast, and build products of my own.",
-    body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with Dutch and international teams on systems used in more than 16 markets, and I design, build and run my own products from start to finish.",
+    body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with Dutch and international teams on systems used in more than 16 markets. On one of them I cut the database writes of a nightly import by 81% to 93%. I also design, build and run my own products from start to finish.",
     away: "Away from work: experimental music, art, philosophy and long rabbit holes.",
     live: "See live products",
     write: "Get in touch",
+    drive: "Drive my buggy",
     portraitAlt: "Arthur Balboa with curly black hair, thin rectangular glasses, a moustache and goatee, in a green T-shirt",
   },
   drive: {
@@ -41,16 +42,18 @@ export const en: Content = {
     reset: "Start over",
     failed: "The 3D scene can’t run here right now. The projects on the beach are all written on this page too.",
     offline: "The 3D scene didn’t download. Check your connection and try again.",
+    instead: "See the projects",
+    noScript: "The drive needs JavaScript. My projects are all written further down this page.",
     retry: "Try again",
     canvasLabel: "Beach buggy that turns into a boat in the sea. Drive with the arrow keys, press Escape to stop. Press Q and E to look around.",
     radio: "Radio",
-    look: "Look around",
-    looking: "Drag to look. To hold and drive again, press “Look around”.",
+    look: "Look",
+    looking: { touch: "Drag to look around. To hold and drive again, press “Look”.", keys: "Drag to look around, or press Q and E. To hold and drive again, press “Look”." },
     newTab: "opens in a new tab",
     read: "Read about it below",
     help: {
       touch: "Hold the scene to drive: left or right of the middle steers. Hold near the bottom edge to reverse. Stop is at the top left.",
-      keys: "Drive with the arrow keys or WASD, or hold the mouse button on the scene: left or right of the middle steers, near the bottom edge reverses. Esc stops.",
+      keys: "Drive with the arrow keys or WASD, or hold the mouse button on the scene: left or right of the middle steers, near the bottom edge reverses. Q and E look around. Esc stops.",
     },
     hint: { title: "With or without thrills?", body: "That is what buggy drivers ask here. There is no goal: drive, float, or just sit still for a while." },
     sights: {
@@ -76,6 +79,7 @@ export const en: Content = {
   },
   experience: {
     title: "Experience",
+    more: "Three more results",
     roles: [
       {
         period: "2023 to now",
@@ -86,13 +90,8 @@ export const en: Content = {
         points: [
           {
             product: "Sales platform for a global manufacturer",
-            title: "Full scans of up to 2.7 million rows, gone",
-            body: "I removed the full-table scans by adding indexes or rewriting the queries. I also cut the database writes of a nightly import by 81% to 93%, fixed a nightly sync that never finished, and stopped a job loop that kept a queue worker busy around the clock.",
-          },
-          {
-            product: "Same platform",
-            title: "Upgraded to Laravel 13, PHP 8.4 and a newer Node",
-            body: "I drove the three upgrades. I also owned the move of its Vue interface from version 1 to version 2 of the backend’s API.",
+            title: "Queries that read up to 2.7 million rows, fixed",
+            body: "They scanned whole tables, and I stopped that by adding indexes or rewriting them. I also cut the database writes of a nightly import by 81% to 93%, fixed a nightly sync that never finished, and stopped a job loop that kept a queue worker busy around the clock.",
           },
           {
             product: "Framework for new products",
@@ -100,16 +99,24 @@ export const en: Content = {
             body: "I completed tenant isolation, which keeps each customer’s data separate, for every data model in the Laravel framework the consultancy starts new products from. I also added S3 storage and job failure handling, and tested and hardened the shared Vue components.",
           },
           {
-            product: "Audit and timesheet platform",
-            title: "Critical code-scanner findings cleared",
-            body: "I cleared them, and added import and export permissions, error reporting, and rate and size limits on the reports API. It runs on Laravel, Filament and Livewire.",
-          },
-          {
             product: "Customer management (CRM)",
             title: "One system in 10 languages, behind 16 regional sites",
             body: "I worked on it in Angular and NestJS, and owned the environments and the Azure releases.",
           },
           {
+            more: true,
+            product: "Sales platform for a global manufacturer",
+            title: "Upgraded to Laravel 13, PHP 8.4 and a newer Node",
+            body: "I drove the three upgrades. I also owned the move of its Vue interface from version 1 to version 2 of the backend’s API.",
+          },
+          {
+            more: true,
+            product: "Audit and timesheet platform",
+            title: "Critical problems found by a code scanner, fixed",
+            body: "I cleared the critical findings, and added import and export permissions, error reporting, and rate and size limits on the reports API. It runs on Laravel, Filament and Livewire.",
+          },
+          {
+            more: true,
             product: "Social media designs",
             title: "38 templates for 20 European sports clubs and leagues",
             body: "I built editable designs for their social media.",
@@ -151,6 +158,7 @@ export const en: Content = {
     title: "Projects",
     more: "More projects, newest first",
     early: "Still early",
+    foreign: "in Portuguese",
     older: "From 2017 to 2022",
     items: [
       {
@@ -184,6 +192,7 @@ export const en: Content = {
         stack: "Python, Claude Code, Git, Playwright",
         link: null,
         access: "Private, my own tooling",
+        see: { href: "#method", label: "See the four steps" },
         image: null,
       },
       {
@@ -252,6 +261,7 @@ export const en: Content = {
         stack: "Flutter, Dart, Spring Boot",
         link: { href: LINKS.pje, label: "Visit PJe Mobile 2" },
         access: "Built at TRF5 by four developers, including me, and a project manager",
+        see: { href: "#experience", label: "See what I built" },
         image: null,
       },
       {
@@ -290,7 +300,7 @@ export const en: Content = {
     ],
   },
   method: {
-    title: "How I ship code that AI helped write",
+    title: "My method for code that AI helped write",
     body: "AI writes quickly and sounds sure of itself. So on my own projects every code change goes through the same four steps before an agent can commit it.",
     steps: [
       { title: "Agree on the task", body: "What must be true at the end, which cases could break it, and what stays out. A person approves it before any code." },
@@ -300,7 +310,7 @@ export const en: Content = {
     ],
   },
   skills: {
-    title: "What I work with",
+    title: "Skills",
     groups: [
       { name: "Backend", items: "PHP and Laravel, Python and FastAPI, Node.js, REST APIs, queues, multi-tenancy" },
       { name: "Data", items: "MySQL, PostgreSQL, Redis, Prisma, query tuning" },
@@ -326,7 +336,7 @@ export const en: Content = {
   },
   contact: {
     title: "Say hello",
-    body: "Questions about something here, or a slow system you want to compare notes on? Email is best.",
+    body: "I’m open to full-time roles and to freelance or contract work. Questions about something here, or a slow system to compare notes on, are welcome too. Email is best.",
     github: "GitHub",
     linkedin: "LinkedIn",
     copy: "Copy address",

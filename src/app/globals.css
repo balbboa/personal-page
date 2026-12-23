@@ -13,7 +13,7 @@
 
 html {
   /* Header height: two rows, and one from lg up. */
-  scroll-padding-top: 5.875rem;
+  --header: 5.875rem;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -64,16 +64,53 @@ dd {
 
 @media (width >= 64rem) {
   html {
-    scroll-padding-top: 4rem;
+    --header: 4rem;
   }
 }
 
-/* The row of section links fades out at its end, to show that it goes on. */
-@media (width < 64rem) {
+/* Little height to spare, so the header scrolls away with the page. */
+@media (height <= 30rem) {
+  html {
+    --header: 0rem;
+  }
+  body > header {
+    position: static;
+  }
+}
+
+/* What a link or the keyboard can reach stops below the header. On the page itself, this would also move it for links inside the header. */
+main,
+main :is([id], a, button, summary) {
+  scroll-margin-top: var(--header);
+}
+
+/* The row of section links fades out at its end, over its padding, to show that it goes on. From sm up it all fits. */
+.section-row {
+  scrollbar-width: none;
+}
+@media (width < 40rem) {
   .section-row {
-    scrollbar-width: none;
-    padding-right: 3rem;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+  }
+}
+
+/* From lg up every result shows, with nothing to open. Browsers without this selector keep the row to open. */
+@media (width >= 64rem) {
+  @supports selector(::details-content) {
+    .more-results,
+    .more-results::details-content {
+      display: contents;
+      content-visibility: visible;
+    }
+    .more-results > summary {
+      display: none;
+    }
+    .more-results > dl {
+      display: contents;
+    }
+    .more-results > dl > div {
+      margin: 0;
+    }
   }
 }
 

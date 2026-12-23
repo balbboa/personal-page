@@ -24,6 +24,11 @@ describe("content", () => {
     expect(content.projects.items.filter((item) => item.early).map((item) => item.id)).toEqual(["tickets"]);
   });
 
+  it.each([["en", en], ["pt", pt]] as const)("%s opens the current job with three results, and keeps the other three for a tap", (_, content) => {
+    expect(content.experience.roles[0].points.map((point) => !!point.more)).toEqual([false, false, false, true, true, true]);
+    expect(content.experience.roles.slice(1).flatMap((role) => role.points).some((point) => point.more)).toBe(false);
+  });
+
   it("has a small picture of every project's object on the beach", () => {
     for (const id of PROJECT_IDS) {
       const file = `public/objects/${id}.webp`;

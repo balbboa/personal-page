@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Content, Project } from "@/content/types";
+import type { Content, Project, Role } from "@/content/types";
 import type { PlaceId } from "@/drive/terrain";
 import type { Locale } from "@/lib/i18n";
 import { LINKS } from "@/lib/links";
@@ -7,22 +7,26 @@ import { personLd } from "@/lib/seo";
 import { BuggyDrive, type Sign } from "./BuggyDrive";
 import { CopyEmail } from "./CopyEmail";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { ProjectRow } from "./ProjectRow";
+import { Chevron, ProjectRow } from "./ProjectRow";
 import { SectionNav } from "./SectionNav";
 import { StepPicture } from "./StepPicture";
 
 const WRAP = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 /** Projects from this year and before take one line each. */
 const OLDER = 2022;
+/** Sites in one language only. */
+const SPEAKS: Record<string, Locale> = { [LINKS.aferium]: "en", [LINKS.novas]: "pt", [LINKS.pje]: "pt" };
 const H2 = "text-4xl font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-5xl";
 
 export function HomePage({ locale, content }: { locale: Locale; content: Content }) {
   const { nav, hero, drive, experience, projects, method, skills, education, contact } = content;
+  /** Says so when a link leads to a site in the other language. */
+  const foreign = (href: string) => (SPEAKS[href] && SPEAKS[href] !== locale ? projects.foreign : undefined);
   const places = {
     ...drive.sights,
     ship: { ...drive.sights.ship, entry: "#experience" },
     ...Object.fromEntries(drive.bottles.map((note, i) => [`bottle-${i}`, { title: drive.bottle, body: note }])),
-    ...Object.fromEntries(projects.items.map(({ id, name, year, what, link }) => [id, { sign: name, year, title: name, body: what, link, entry: `#project-${id}` }])),
+    ...Object.fromEntries(projects.items.map(({ id, name, year, what, link }) => [id, { sign: name, year, title: name, body: what, link: link && { ...link, foreign: foreign(link.href) }, entry: `#project-${id}` }])),
   } as Record<PlaceId, Sign>;
   const older = projects.items.filter((item) => Number(item.year) <= OLDER);
   const others = projects.items.filter((item) => !older.includes(item) && (!item.link || !item.image));
@@ -51,13 +55,14 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
       <main id="main">
         <div className="bg-lagoon">
           <div className={`${WRAP} grid items-end gap-x-8 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]`}>
-            <div className="pb-10 pt-8 md:pb-20 md:pt-16">
+            <div className="pb-10 pt-5 sm:pt-8 md:pb-20 md:pt-16">
               <h1 className="text-[clamp(2.4rem,6vw,4.75rem)] font-extrabold leading-[1.02] tracking-[-0.03em]">{hero.title}</h1>
               <p className="mt-7 max-w-[34rem] text-lg leading-relaxed sm:text-xl sm:leading-relaxed">{hero.body}</p>
               <p className="mt-4 max-w-[34rem] text-lg leading-relaxed">{hero.away}</p>
-              <p className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2 text-lg font-bold">
+              <p className="mt-5 flex flex-wrap items-center gap-x-7 sm:mt-7 gap-y-2 text-lg font-bold">
                 <a className="dark-pill inline-flex min-h-12 items-center rounded-full px-6 hover:underline" href="#projects">{hero.live}</a>
                 <a className="link inline-flex min-h-12 items-center" href="#contact">{hero.write}</a>
+                <a className="link inline-flex min-h-12 items-center" href="#buggy">{hero.drive}</a>
               </p>
             </div>
             <Image
@@ -88,21 +93,22 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                 <p className="text-lg font-semibold text-petrol-soft">{role.period}</p>
                 <div>
                   <h3 className="text-2xl font-bold tracking-tight">{role.title}</h3>
-                  <p className="mt-1 text-petrol-soft">{role.org}</p>
+                  <p className="mt-1 max-w-[42rem] text-petrol-soft">{role.org}</p>
                   <p className="mt-4 max-w-[42rem] text-lg leading-relaxed">{role.summary}</p>
-                  {role.link && <a className="link mt-2 inline-flex min-h-11 items-center font-bold" href={role.link.href}>{role.link.label}</a>}
+                  {role.link && <a className="link mt-2 inline-flex min-h-11 items-center font-bold" href={role.link.href}>{role.link.label}<Foreign text={foreign(role.link.href)} /></a>}
                   {role.points.length > 0 && (
-                    <dl className="mt-9 grid gap-x-12 gap-y-9 lg:grid-cols-2">
-                      {role.points.map((point) => (
-                        <div key={point.title}>
-                          <dt className="text-xl font-bold leading-snug tracking-tight">
-                            <span className="block text-base font-normal tracking-normal text-petrol-soft">{point.product}</span>
-                            {point.title}
-                          </dt>
-                          <dd className="mt-2 max-w-[35rem] leading-relaxed">{point.body}</dd>
-                        </div>
-                      ))}
-                    </dl>
+                    <div className="mt-9 grid gap-x-12 gap-y-9 lg:grid-cols-2">
+                      <Points items={role.points.filter((point) => !point.more)} className="max-lg:space-y-9 lg:contents" />
+                      {role.points.some((point) => point.more) && (
+                        <details className="more-results group">
+                          <summary className="flex min-h-12 w-fit cursor-pointer list-none items-center gap-x-3 text-lg font-bold [&::-webkit-details-marker]:hidden">
+                            {experience.more}
+                            <Chevron />
+                          </summary>
+                          <Points items={role.points.filter((point) => point.more)} className="mt-7 space-y-9" />
+                        </details>
+                      )}
+                    </div>
                   )}
                 </div>
               </li>
@@ -116,7 +122,8 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
             <ul className="mt-12 space-y-16 sm:space-y-20">
               {projects.items.map(({ image, link, ...item }) => image && link && (
                 <li key={item.id} id={`project-${item.id}`} tabIndex={-1} className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-                  <a href={link.href} className="rounded-lg">
+                  {/* The button beside it is the same link, so this one is only for pointers. */}
+                  <a href={link.href} tabIndex={-1} aria-hidden="true" className="rounded-lg">
                     <Image
                       src={image.src}
                       alt={`${link.label}. ${image.alt}`}
@@ -139,14 +146,14 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                     <p className="mt-3 text-petrol-soft">{item.stack}</p>
                     <a className="dark-pill mt-5 inline-flex min-h-12 items-center rounded-full px-6 font-bold hover:underline" href={link.href}>
                       {link.label}
+                      <Foreign text={foreign(link.href)} />
                     </a>
                   </div>
                 </li>
               ))}
             </ul>
-            <ProjectList title={projects.more} items={others.filter((item) => !item.early)} />
-            <ProjectList title={projects.early} items={others.filter((item) => item.early)} />
-            <OlderProjects title={projects.older} items={older} />
+            <ProjectList title={projects.more} items={others} early={projects.early} />
+            <OlderProjects title={projects.older} items={older} foreign={foreign} />
           </div>
         </section>
 
@@ -210,6 +217,26 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
   );
 }
 
+function Points({ items, className }: { items: Role["points"]; className: string }) {
+  return (
+    <dl className={className}>
+      {items.map((point) => (
+        <div key={point.title}>
+          <dt className="text-xl font-bold leading-snug">
+            <span className="block text-base font-normal text-petrol-soft">{point.product}</span>
+            {point.title}
+          </dt>
+          <dd className="mt-2 max-w-[35rem] leading-relaxed">{point.body}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Foreign({ text }: { text?: string }) {
+  return text && <span className="ml-1.5 font-normal">({text})</span>;
+}
+
 function Facts({ items }: { items: readonly { name: string; detail: string }[] }) {
   return (
     <dl className="mt-6 space-y-4">
@@ -228,7 +255,7 @@ function BeachObject({ id, className }: { id: Project["id"]; className: string }
   return <Image src={`/objects/${id}.webp`} alt="" width={360} height={360} sizes="112px" className={`h-auto shrink-0 ${className}`} />;
 }
 
-function OlderProjects({ title, items }: { title: string; items: readonly Project[] }) {
+function OlderProjects({ title, items, foreign }: { title: string; items: readonly Project[]; foreign: (href: string) => string | undefined }) {
   return (
     <>
       <h3 className="mt-20 text-3xl font-extrabold tracking-tight sm:mt-24">{title}</h3>
@@ -242,8 +269,8 @@ function OlderProjects({ title, items }: { title: string; items: readonly Projec
                   <BeachObject id={item.id} className="w-16 sm:w-20" />
                   <div>
                     <h4 className="text-xl font-bold tracking-tight">
-                      {item.name}
-                      <span className="ml-3 text-base font-semibold tracking-normal text-petrol-soft">{item.year}</span>
+                      {item.name}{" "}
+                      <span className="ml-2 text-base font-semibold tracking-normal text-petrol-soft">{item.year}</span>
                     </h4>
                     <p className="mt-0.5 leading-snug text-petrol-soft">{item.what}</p>
                   </div>
@@ -253,11 +280,12 @@ function OlderProjects({ title, items }: { title: string; items: readonly Projec
               <p className="max-w-[40rem] leading-relaxed">{item.body}</p>
               <p className="mt-2 text-petrol-soft">{item.stack}</p>
               {item.access && <p className="mt-2">{item.access}</p>}
+              {item.see && <a className="link inline-flex min-h-11 items-center font-bold" href={item.see.href}>{item.see.label}</a>}
               {item.image && (
                 <Image src={item.image.src} alt={item.image.alt} width={1056} height={400} sizes="(min-width: 768px) 640px, 70vw" className="mt-4 h-auto w-full max-w-[40rem] rounded-lg" />
               )}
             </ProjectRow>
-            {item.link && <a className="link -mt-2 mb-2 ml-20 inline-flex min-h-11 items-center font-bold sm:ml-26" href={item.link.href}>{item.link.label}</a>}
+            {item.link && <a className="link -mt-2 mb-2 ml-20 inline-flex min-h-11 items-center font-bold sm:ml-26" href={item.link.href}>{item.link.label}<Foreign text={foreign(item.link.href)} /></a>}
           </li>
         ))}
       </ul>
@@ -265,7 +293,7 @@ function OlderProjects({ title, items }: { title: string; items: readonly Projec
   );
 }
 
-function ProjectList({ title, items }: { title: string; items: readonly Project[] }) {
+function ProjectList({ title, items, early }: { title: string; items: readonly Project[]; early: string }) {
   return (
     <>
       <h3 className="mt-20 text-3xl font-extrabold tracking-tight sm:mt-24">{title}</h3>
@@ -275,13 +303,15 @@ function ProjectList({ title, items }: { title: string; items: readonly Project[
             <BeachObject id={item.id} className="w-full" />
             <div>
               <h4 className="text-2xl font-bold tracking-tight">
-                {item.name}
-                <span className="ml-3 text-lg font-semibold tracking-normal text-petrol-soft">{item.year}</span>
+                {item.name}{" "}
+                <span className="ml-2 text-lg font-semibold tracking-normal text-petrol-soft">{item.year}</span>
               </h4>
               <p className="mt-1 text-lg text-petrol-soft">{item.what}</p>
               <p className="mt-3 max-w-[36rem] leading-relaxed">{item.body}</p>
               <p className="mt-2 text-petrol-soft">{item.stack}</p>
+              {item.early && <p className="mt-2">{early}</p>}
               {item.access && <p className="mt-2">{item.access}</p>}
+              {item.see && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={item.see.href}>{item.see.label}</a>}
               {item.ask && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={`mailto:${LINKS.email}?subject=${encodeURIComponent(item.ask.subject)}`}>{item.ask.label}</a>}
               {item.link && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={item.link.href}>{item.link.label}</a>}
             </div>

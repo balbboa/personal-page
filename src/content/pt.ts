@@ -24,10 +24,11 @@ export const pt: Content = {
   },
   hero: {
     title: "Faço sistemas lentos ficarem rápidos e crio meus próprios produtos.",
-    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes holandesas e internacionais em sistemas usados em mais de 16 mercados e crio, construo e opero meus próprios produtos do começo ao fim.",
+    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes holandesas e internacionais em sistemas usados em mais de 16 mercados. Em um deles, reduzi entre 81% e 93% as gravações de uma importação noturna no banco. Também crio, construo e opero meus próprios produtos do começo ao fim.",
     away: "Fora do trabalho: música experimental, arte, filosofia e assuntos que me levam longe.",
     live: "Ver produtos no ar",
     write: "Fale comigo",
+    drive: "Dirigir meu buggy",
     portraitAlt: "Arthur Balboa de cabelo preto cacheado, óculos retangulares finos, bigode e cavanhaque, com camiseta verde",
   },
   drive: {
@@ -41,16 +42,18 @@ export const pt: Content = {
     reset: "Recomeçar",
     failed: "A cena 3D não conseguiu rodar aqui. Os projetos da praia também estão todos escritos nesta página.",
     offline: "A cena 3D não carregou. Confira sua conexão e tente de novo.",
+    instead: "Ver os projetos",
+    noScript: "O passeio precisa de JavaScript. Meus projetos estão todos escritos mais abaixo nesta página.",
     retry: "Tentar de novo",
     canvasLabel: "Buggy de praia que vira barco no mar. Dirija com as setas do teclado e aperte Esc para parar. Use Q e E para olhar em volta.",
     radio: "Rádio",
-    look: "Olhar em volta",
-    looking: "Arraste para olhar. Para voltar a segurar e dirigir, aperte “Olhar em volta”.",
+    look: "Olhar",
+    looking: { touch: "Arraste para olhar em volta. Para voltar a segurar e dirigir, aperte “Olhar”.", keys: "Arraste para olhar em volta, ou use Q e E. Para voltar a segurar e dirigir, aperte “Olhar”." },
     newTab: "abre em nova aba",
     read: "Leia mais abaixo",
     help: {
       touch: "Segure a cena para dirigir: à esquerda ou à direita do meio, vira. Segure perto da borda de baixo para dar ré. O botão Parar fica no alto, à esquerda.",
-      keys: "Dirija com as setas ou WASD, ou segure o botão do mouse na cena: à esquerda ou à direita do meio, vira; perto da borda de baixo, dá ré. Esc para parar.",
+      keys: "Dirija com as setas ou WASD, ou segure o botão do mouse na cena: à esquerda ou à direita do meio, vira; perto da borda de baixo, dá ré. Q e E para olhar em volta. Esc para parar.",
     },
     hint: { title: "Com emoção ou sem emoção?", body: "É o que os bugueiros perguntam por aqui. Não há objetivo: dirija, navegue ou só fique parado um pouco." },
     sights: {
@@ -76,6 +79,7 @@ export const pt: Content = {
   },
   experience: {
     title: "Experiência",
+    more: "Mais três resultados",
     roles: [
       {
         period: "2023 até hoje",
@@ -86,23 +90,13 @@ export const pt: Content = {
         points: [
           {
             product: "Plataforma de vendas de uma indústria global",
-            title: "Fim das varreduras completas em tabelas de até 2,7 milhões de linhas",
-            body: "Eliminei as varreduras criando índices ou reescrevendo as consultas. Também reduzi entre 81% e 93% as gravações de uma importação noturna no banco, corrigi uma sincronização noturna que nunca terminava e parei um loop de jobs que ocupava a fila dia e noite.",
-          },
-          {
-            product: "A mesma plataforma",
-            title: "Atualizada para Laravel 13, PHP 8.4 e um Node mais novo",
-            body: "Conduzi as três atualizações. Também fui responsável por levar a interface em Vue da versão 1 para a versão 2 da API do backend.",
+            title: "Consultas que liam até 2,7 milhões de linhas, corrigidas",
+            body: "Elas varriam tabelas inteiras, e acabei com isso criando índices ou reescrevendo as consultas. Também reduzi entre 81% e 93% as gravações de uma importação noturna no banco, corrigi uma sincronização noturna que nunca terminava e parei um loop de jobs que ocupava a fila dia e noite.",
           },
           {
             product: "Framework para novos produtos",
             title: "Os dados de cada cliente, separados",
-            body: "Concluí o isolamento por cliente (tenant isolation), que mantém separados os dados de cada um, em todos os modelos de dados do framework Laravel de onde a consultoria parte para criar produtos. Também adicionei armazenamento em S3 e tratamento de falhas de jobs, e testei e reforcei os componentes Vue compartilhados.",
-          },
-          {
-            product: "Plataforma de auditoria e apontamento de horas",
-            title: "Alertas críticos da análise de código resolvidos",
-            body: "Resolvi os alertas e adicionei permissões para importar e exportar, registro de erros e limites de uso e de tamanho na API de relatórios. Ela usa Laravel, Filament e Livewire.",
+            body: "Concluí o isolamento por cliente (tenant isolation), que mantém separados os dados de cada um. Ele vale para todos os modelos de dados do framework Laravel que serve de base para os novos produtos da consultoria. Também adicionei armazenamento em S3 e tratamento de falhas de jobs, e testei e reforcei os componentes Vue compartilhados.",
           },
           {
             product: "Gestão de clientes (CRM)",
@@ -110,6 +104,19 @@ export const pt: Content = {
             body: "Trabalhei nele com Angular e NestJS e cuidei dos ambientes e dos deploys no Azure.",
           },
           {
+            more: true,
+            product: "Plataforma de vendas de uma indústria global",
+            title: "Atualizada para Laravel 13, PHP 8.4 e um Node mais novo",
+            body: "Conduzi as três atualizações. Também fui responsável por levar a interface em Vue da versão 1 para a versão 2 da API do backend.",
+          },
+          {
+            more: true,
+            product: "Plataforma de auditoria e apontamento de horas",
+            title: "Problemas críticos apontados pela análise de código, resolvidos",
+            body: "Resolvi os alertas críticos e adicionei permissões para importar e exportar, registro de erros e limites de uso e de tamanho na API de relatórios. Ela usa Laravel, Filament e Livewire.",
+          },
+          {
+            more: true,
             product: "Artes para redes sociais",
             title: "38 modelos para 20 clubes e ligas esportivas da Europa",
             body: "Criei artes editáveis para as redes sociais deles.",
@@ -151,6 +158,7 @@ export const pt: Content = {
     title: "Projetos",
     more: "Mais projetos, do mais novo ao mais antigo",
     early: "Ainda no começo",
+    foreign: "em inglês",
     older: "De 2017 a 2022",
     items: [
       {
@@ -160,7 +168,7 @@ export const pt: Content = {
         what: "Um assistente com IA para comunidades pagas no Discord",
         body: "Quando alguém entra, ele abre uma conversa privada, pergunta o que a pessoa procura, responde só com base na página de vendas da comunidade e entrega o link de pagamento. As respostas são testadas em um conjunto fixo de conversas.",
         stack: "Python, API do Claude, Discord, SQLite",
-        link: { href: LINKS.aferium, label: "Visitar Aferium" },
+        link: { href: LINKS.aferium, label: "Visitar o Aferium" },
         access: null,
         image: { src: "/aferium.webp", alt: "Página inicial do Aferium, em inglês, com um exemplo de conversa" },
       },
@@ -171,7 +179,7 @@ export const pt: Content = {
         what: "Uma assinatura mensal de dados para corretores de seguro de carga",
         body: "Lista as transportadoras novas e as que mudaram de situação no registro. Todo mês processa 14 GB de dados abertos e só publica se as checagens passarem, entre elas a de que nenhum contato privado vazou e a de que o número de linhas não deu um salto em relação ao mês anterior. O pagamento pela Stripe libera links assinados, sem etapa manual.",
         stack: "Next.js, TypeScript, Python, Stripe, Vercel",
-        link: { href: LINKS.novas, label: "Visitar Novas Transportadoras" },
+        link: { href: LINKS.novas, label: "Visitar o Novas Transportadoras" },
         access: null,
         image: { src: "/novas.webp", alt: "Página inicial do Novas Transportadoras" },
       },
@@ -184,13 +192,14 @@ export const pt: Content = {
         stack: "Python, Claude Code, Git, Playwright",
         link: null,
         access: "Privado, ferramenta minha",
+        see: { href: "#method", label: "Ver as quatro etapas" },
         image: null,
       },
       {
         id: "p7s",
         name: "Leitor de P7S",
         year: "2026",
-        what: "Abre arquivos com assinatura digital no navegador",
+        what: "Abre no navegador arquivos com assinatura digital",
         body: "Lê assinaturas .p7s brasileiras e mostra quem assinou, quando e se o arquivo está íntegro. O arquivo nunca sai do aparelho de quem usa.",
         stack: "TypeScript, Web Workers, Cloudflare Workers, Stripe",
         link: null,
@@ -252,6 +261,7 @@ export const pt: Content = {
         stack: "Flutter, Dart, Spring Boot",
         link: { href: LINKS.pje, label: "Visitar o PJe Mobile 2" },
         access: "Feito no TRF5 por quatro desenvolvedores, eu entre eles, e um gerente de projeto",
+        see: { href: "#experience", label: "Ver o que construí" },
         image: null,
       },
       {
@@ -278,7 +288,7 @@ export const pt: Content = {
       },
       {
         id: "myo",
-        name: "Porta controlada pelo músculo",
+        name: "Porta controlada por músculos",
         year: "2017",
         what: "Uma porta e uma prótese de mão que obedecem ao antebraço",
         body: "Uma braçadeira lê os músculos do antebraço e um Raspberry Pi transforma cada gesto da mão em um comando. O sistema abriu e fechou uma porta de verdade e moveu uma prótese de mão impressa em 3D. Sou o primeiro autor do artigo, publicado na Mostra Nacional de Robótica, MNR 2017.",
@@ -290,7 +300,7 @@ export const pt: Content = {
     ],
   },
   method: {
-    title: "Como entrego código que a IA ajudou a escrever",
+    title: "Meu método para código que a IA ajudou a escrever",
     body: "A IA escreve rápido e parece ter certeza de tudo. Por isso, nos meus projetos, toda mudança de código passa pelas mesmas quatro etapas antes que um agente possa fazer o commit.",
     steps: [
       { title: "Combinar a tarefa", body: "O que precisa ser verdade no final, que casos podem dar errado e o que fica de fora. Uma pessoa aprova antes de qualquer código." },
@@ -300,7 +310,7 @@ export const pt: Content = {
     ],
   },
   skills: {
-    title: "Com o que trabalho",
+    title: "Habilidades",
     groups: [
       { name: "Backend", items: "PHP e Laravel, Python e FastAPI, Node.js, APIs REST, filas, sistemas multi-tenant" },
       { name: "Dados", items: "MySQL, PostgreSQL, Redis, Prisma, otimização de consultas" },
@@ -326,7 +336,7 @@ export const pt: Content = {
   },
   contact: {
     title: "Vamos conversar",
-    body: "Ficou com alguma dúvida ou quer trocar ideias sobre um sistema lento? E-mail é o melhor caminho.",
+    body: "Estou aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato. Dúvidas sobre algo daqui ou ideias sobre um sistema lento também são bem-vindas. E-mail é o melhor caminho.",
     github: "GitHub",
     linkedin: "LinkedIn",
     copy: "Copiar endereço",
