@@ -33,3 +33,12 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# playwright
+/test-results/
+/playwright-report/
+
+next-env.d.ts
+
+# names that must never be published (see CLAUDE.md)
+.banned-terms
