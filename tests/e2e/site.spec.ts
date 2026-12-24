@@ -867,11 +867,10 @@ for (const p of PAGES) {
     });
 
     test("the first screen says what matters, at every common size", async ({ page }) => {
-      const { open, live, drive } = p.content.hero;
+      const { live, drive } = p.content.hero;
       for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
         await page.setViewportSize(size);
         await page.goto(p.path);
-        await expect(page.getByText(open, { exact: true })).toBeInViewport({ ratio: 1 });
         for (const name of [live, drive]) await expect(page.getByRole("link", { name }), `${name} at ${size.width}`).toBeInViewport({ ratio: 1 });
       }
       await page.setViewportSize({ width: 1440, height: 900 });

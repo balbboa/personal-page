@@ -41,7 +41,7 @@ export interface Project {
 export interface Content {
   meta: { title: string; description: string; jobTitle: string; ogAlt: string };
   nav: { skip: string; label: string; drive: string; experience: string; projects: string; skills: string; /** The same, where there is room. */ skillsFull: string; contact: string; language: string; current: string; switchTo: string };
-  hero: { title: string; body: string; open: string; live: string; write: string; drive: string; portraitAlt: string };
+  hero: { title: string; body: string; live: string; write: string; drive: string; portraitAlt: string };
   drive: {
     title: string;
     body: string;

@@ -24,8 +24,7 @@ export const pt: Content = {
   },
   hero: {
     title: "Faço sistemas lentos ficarem rápidos e crio meus próprios produtos.",
-    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes holandesas e internacionais. Em uma plataforma de vendas usada em mais de 16 mercados, reduzi uma consulta do painel de 8,8 para 0,3 segundo. Também crio, construo e opero meus próprios produtos do começo ao fim.",
-    open: "Aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato.",
+    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes internacionais. Em uma plataforma de vendas usada em mais de 16 mercados, reduzi uma consulta do painel de 8,8 para 0,3 segundo. Também crio, construo e opero meus próprios produtos do começo ao fim.",
     live: "Ver produtos no ar",
     write: "Fale comigo",
     drive: "Dirigir meu buggy",
@@ -59,7 +58,7 @@ export const pt: Content = {
     },
     hint: { title: "Com emoção ou sem emoção?", body: "É o que os bugueiros perguntam por aqui. Não há objetivo: dirija, navegue ou fique parado. Meus projetos estão na areia, do mais antigo ao mais novo." },
     sights: {
-      ship: { sign: "Trabalho internacional", title: "Trabalho internacional", body: "Desde 2023, para uma consultoria holandesa: uma plataforma de vendas usada em mais de 16 mercados, artes para 20 clubes e ligas esportivas da Europa e um CRM por trás de 16 sites regionais em 10 idiomas. Os nomes dos clientes ficam com eles." },
+      ship: { sign: "Trabalho internacional", title: "Trabalho internacional", body: "Desde 2023, para a CPP digital, uma consultoria internacional com sede na Holanda: uma plataforma de vendas usada em mais de 16 mercados, artes para 20 clubes e ligas esportivas da Europa e um CRM por trás de 16 sites regionais em 10 idiomas. Os nomes dos clientes ficam com eles." },
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "O cartão-postal de Ponta Negra. Na vida real ninguém pode subir: está fechado desde 1997 para proteger a duna. Aqui você pode." },
       dubai: { sign: "Dubai", title: "Você encontrou Dubai", body: "Não é aquela. É a plataforma flutuante onde os nadadores de Ponta Negra param para descansar, e é assim que a gente chama." },
       camp: { title: "Debaixo do cajueiro", body: "Descendo o litoral, em Pirangi, um único cajueiro cobre cerca de 8.500 m². O Guinness o registra como o maior que existe. Este é menor. Fique o quanto quiser." },
@@ -84,9 +83,9 @@ export const pt: Content = {
       {
         period: "2023 até hoje",
         title: "Engenheiro de software",
-        org: "Cloud ++, consultoria de software na Holanda (remoto)",
+        org: "CPP digital (antiga Cloud ++), consultoria de software na Holanda (remoto)",
         summary:
-          "Trabalho em inglês todos os dias com equipes holandesas e internacionais, principalmente em sistemas Laravel e Vue dos quais empresas dependem. Os nomes dos clientes ficam com eles, então aqui digo só o que fazem.",
+          "Trabalho em inglês todos os dias com equipes internacionais, em uma consultoria com pessoas na Holanda, em Portugal, no Brasil e nas Filipinas, principalmente em sistemas Laravel e Vue dos quais empresas dependem. Os nomes dos clientes ficam com eles, então aqui digo só o que fazem.",
         points: [
           {
             product: "Plataforma de vendas de uma indústria global, usada em mais de 16 mercados",
@@ -146,7 +145,7 @@ export const pt: Content = {
         period: "2020 a 2021",
         title: "Desenvolvedor full-stack",
         org: "SESED/RN, Secretaria da Segurança Pública do Rio Grande do Norte",
-        summary: "Aplicações web para dados de segurança pública, da interface às APIs em Python por trás dela, com permissões rígidas e trilhas de auditoria.",
+        summary: "Aplicações web para dados de segurança pública, da interface às APIs em Python por trás dela, construídas com Django e PostgreSQL, com permissões rígidas e trilhas de auditoria. Também dei suporte às aplicações em produção.",
         points: [],
       },
       {
@@ -316,12 +315,12 @@ export const pt: Content = {
   skills: {
     title: "Habilidades e formação",
     groups: [
-      { name: "Backend", items: "PHP e Laravel, Python e FastAPI, Node.js, APIs REST, filas, sistemas multi-tenant" },
+      { name: "Backend", items: "PHP e Laravel, Python (FastAPI, Django, SQLAlchemy, Celery), Node.js, APIs REST, filas, sistemas multi-tenant" },
       { name: "Dados", items: "MySQL, PostgreSQL, Redis, Prisma, otimização de consultas" },
       { name: "Frontend e mobile", items: "Vue, React, Next.js, Angular, TypeScript, JavaScript, HTML e CSS, Tailwind, Bootstrap, Flutter" },
       { name: "IA", items: "Skills e hooks do Claude Code, agentes com LLM, busca com pgvector, defesas contra prompt injection" },
       { name: "Integrações", items: "SAP, Marketo, Solace, SOAP, Stripe" },
-      { name: "Entrega e segurança", items: "Docker, Kubernetes, GitLab CI, GitHub Actions, Azure, AWS S3, Vercel, Sentry, Playwright, PHPUnit, análise estática" },
+      { name: "Entrega e segurança", items: "Docker, Kubernetes, GitLab CI, GitHub Actions, Azure, AWS S3, Vercel, Sentry, Playwright, PHPUnit, pytest, análise estática" },
     ],
   },
   education: {

@@ -24,8 +24,7 @@ export const en: Content = {
   },
   hero: {
     title: "I make slow systems fast, and build products of my own.",
-    body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with Dutch and international teams. On a sales platform used in more than 16 markets, I took one dashboard query from 8.8 seconds to 0.3. I also design, build and run my own products from start to finish.",
-    open: "Open to full-time roles, and to freelance or contract work.",
+    body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with international teams. On a sales platform used in more than 16 markets, I took one dashboard query from 8.8 seconds to 0.3. I also design, build and run my own products from start to finish.",
     live: "See live products",
     write: "Get in touch",
     drive: "Drive my buggy",
@@ -59,7 +58,7 @@ export const en: Content = {
     },
     hint: { title: "With or without thrills?", body: "That is what buggy drivers ask here. There is no goal: drive, float or sit still. My projects line the sand, from the oldest to the newest." },
     sights: {
-      ship: { sign: "International work", title: "International work", body: "Since 2023, for a Dutch consultancy: a sales platform used in more than 16 markets, designs for 20 European sports clubs and leagues, and a CRM behind 16 regional sites in 10 languages. Client names stay with the clients." },
+      ship: { sign: "International work", title: "International work", body: "Since 2023, for CPP digital, an international consultancy based in the Netherlands: a sales platform used in more than 16 markets, designs for 20 European sports clubs and leagues, and a CRM behind 16 regional sites in 10 languages. Client names stay with the clients." },
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "The “bald hill” of Ponta Negra. In real life nobody may climb it: it has been closed since 1997 to protect the dune. Here you can." },
       dubai: { sign: "Dubai", title: "You found Dubai", body: "Not that one. This is the floating platform where Ponta Negra’s swimmers stop to rest, and that is what we call it here." },
       camp: { title: "Under the cashew tree", body: "Down the coast, in Pirangi, one cashew tree covers about 8,500 m². Guinness lists it as the largest there is. This one is smaller. Stay as long as you like." },
@@ -84,9 +83,9 @@ export const en: Content = {
       {
         period: "2023 to now",
         title: "Software engineer",
-        org: "Cloud ++, software consultancy in the Netherlands (remote)",
+        org: "CPP digital (formerly Cloud ++), software consultancy in the Netherlands (remote)",
         summary:
-          "I work in English every day with Dutch and international teams, mostly on Laravel and Vue systems that companies depend on. Client names stay with the clients, so here I only say what they do.",
+          "I work in English every day with international teams, at a consultancy with people in the Netherlands, Portugal, Brazil and the Philippines, mostly on Laravel and Vue systems that companies depend on. Client names stay with the clients, so here I only say what they do.",
         points: [
           {
             product: "Sales platform for a global manufacturer, used in more than 16 markets",
@@ -146,7 +145,7 @@ export const en: Content = {
         period: "2020 to 2021",
         title: "Full-stack developer",
         org: "SESED/RN, public safety secretariat of Rio Grande do Norte",
-        summary: "Web apps for public safety data, from the interface to the Python APIs behind it, with strict permissions and audit trails.",
+        summary: "Web apps for public safety data, from the interface to the Python APIs behind it, built with Django and PostgreSQL, with strict permissions and audit trails. I also supported the apps in production.",
         points: [],
       },
       {
@@ -316,12 +315,12 @@ export const en: Content = {
   skills: {
     title: "Skills and education",
     groups: [
-      { name: "Backend", items: "PHP and Laravel, Python and FastAPI, Node.js, REST APIs, queues, multi-tenancy" },
+      { name: "Backend", items: "PHP and Laravel, Python (FastAPI, Django, SQLAlchemy, Celery), Node.js, REST APIs, queues, multi-tenancy" },
       { name: "Data", items: "MySQL, PostgreSQL, Redis, Prisma, query tuning" },
       { name: "Frontend and mobile", items: "Vue, React, Next.js, Angular, TypeScript, JavaScript, HTML and CSS, Tailwind, Bootstrap, Flutter" },
       { name: "AI", items: "Claude Code skills and hooks, LLM agents, retrieval over pgvector, prompt injection defences" },
       { name: "Integrations", items: "SAP, Marketo, Solace, SOAP, Stripe" },
-      { name: "Delivery and security", items: "Docker, Kubernetes, GitLab CI, GitHub Actions, Azure, AWS S3, Vercel, Sentry, Playwright, PHPUnit, static analysis" },
+      { name: "Delivery and security", items: "Docker, Kubernetes, GitLab CI, GitHub Actions, Azure, AWS S3, Vercel, Sentry, Playwright, PHPUnit, pytest, static analysis" },
     ],
   },
   education: {
