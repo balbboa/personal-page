@@ -359,7 +359,9 @@ function buildVillage(scene: Scene, random: () => number, solids: Solid[]) {
   scene.add(bake(hotels));
 }
 
-const keepsClear = (x: number, z: number, distance: number) => PLACES.every((place) => Math.hypot(x - place.x, z - place.z) > place.solid + distance);
+/** Empty clearings, kept because a palm planted in one would move most of those after it. */
+const CLEARINGS = [{ x: 28, z: 106, solid: 2 }, { x: 46, z: 24, solid: 0 }];
+const keepsClear = (x: number, z: number, distance: number) => [...PLACES, ...CLEARINGS].every((place) => Math.hypot(x - place.x, z - place.z) > place.solid + distance);
 
 function plantPalms(scene: Scene, random: () => number, solids: Solid[]) {
   const grove = new Group();

@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, CanvasTexture, CapsuleGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, Mesh,
-  MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, PointLight, Shape, SphereGeometry, SRGBColorSpace,
+  BoxGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, PointLight, Shape, SphereGeometry,
 } from "three";
 import { bake, COLORS, paint, put } from "./models";
 
@@ -90,29 +90,6 @@ export function buildFort() {
   return bake(fort);
 }
 
-/** A dromedary with its saddle, resting between rides. */
-export function buildDromedary() {
-  const animal = new Group();
-  const coat = paint(0xc79a63);
-  const dark = paint(0x7d5a38);
-  put(animal, new SphereGeometry(1, 12, 10).scale(0.8, 0.85, 1.6), coat, 0, 2.7);
-  put(animal, new SphereGeometry(0.75, 10, 8).scale(0.75, 1.05, 0.8), coat, 0, 3.5, -0.1);
-  for (const [x, z] of [[-0.45, 1.05], [0.45, 1.05], [-0.45, -1.05], [0.45, -1.05]]) {
-    put(animal, new CylinderGeometry(0.2, 0.13, 2.1, 7), coat, x, 1.1, z);
-    put(animal, new CylinderGeometry(0.19, 0.22, 0.2, 8), dark, x, 0.1, z);
-  }
-  put(animal, new CapsuleGeometry(0.27, 1.5, 4, 8), coat, 0, 3.35, 1.95).rotation.x = 0.55;
-  put(animal, new CapsuleGeometry(0.27, 0.55, 4, 8), coat, 0, 4.3, 2.55).rotation.x = 1.35;
-  for (const x of [-0.17, 0.17]) {
-    put(animal, new ConeGeometry(0.09, 0.25, 5), coat, x, 4.62, 2.25);
-    put(animal, new SphereGeometry(0.055, 6, 6), paint(0x17110f), x * 1.5, 4.42, 2.6);
-  }
-  put(animal, box(1.75, 0.14, 1.5), paint(COLORS.waste), 0, 3.35, -0.1);
-  for (const x of [-0.86, 0.86]) put(animal, box(0.1, 1, 1.5), paint(x < 0 ? COLORS.sun : COLORS.lagoon), x, 2.85, -0.1);
-  put(animal, new CylinderGeometry(0.05, 0.05, 1.1, 5), dark, 0, 2.5, -1.65).rotation.x = 0.35;
-  return bake(animal);
-}
-
 /** The launch pad of Barreira do Inferno, and a sounding rocket that can leave it. */
 export function buildRocket() {
   const pad = new Group();
@@ -128,40 +105,6 @@ export function buildRocket() {
   put(rocket, new ConeGeometry(0.5, 1.7, 14), dark, 0, 8.05);
   for (let i = 0; i < 4; i++) put(rocket, box(0.1, 1.5, 1).translate(0, 0, 0.9), dark, 0, 1.4).rotation.y = (i * Math.PI) / 2;
   return { pad: bake(pad), rocket: bake(rocket) };
-}
-
-/** A wall in the village somebody has painted. It is in Portuguese in both languages, as it would be. */
-export function buildMural(fontFamily: string) {
-  const mural = new Group();
-  const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [1024, 320];
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#ffc94d";
-  context.fillRect(0, 0, 1024, 320);
-  // A sun coming up over two waves.
-  context.fillStyle = "#ff5d52";
-  context.beginPath();
-  context.arc(850, 205, 120, 0, Math.PI * 2);
-  context.fill();
-  ["#2dd4bf", "#08303a"].forEach((color, i) => {
-    context.fillStyle = color;
-    context.beginPath();
-    context.moveTo(0, 320);
-    for (let x = 0; x <= 1024; x += 16) context.lineTo(x, 262 + i * 26 + Math.sin(x * 0.02 + i * 2) * 11);
-    context.lineTo(1024, 320);
-    context.fill();
-  });
-  context.fillStyle = "#08303a";
-  context.font = `900 104px ${fontFamily}`;
-  context.fillText("GENTE ANTES", 44, 122);
-  context.fillText("DO LUCRO", 44, 222);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  put(mural, box(15, 5, 0.6), paint(0xf2e6d3), 0, 2);
-  put(mural, box(15.4, 0.3, 0.9), paint(0xc8532f), 0, 4.6);
-  const painting = put(mural, new PlaneGeometry(14.6, 4.56), new MeshLambertMaterial({ map }), 0, 2.15, 0.32);
-  painting.castShadow = false;
-  return mural;
 }
 
 /** A bottle with a note in it, larger than life so it can be spotted. */
