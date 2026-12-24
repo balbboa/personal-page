@@ -25,7 +25,6 @@ export const en: Content = {
   hero: {
     title: "I make slow systems fast, and build products of my own.",
     body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with international teams. On a sales platform used in more than 16 markets, I took one dashboard query from 8.8 seconds to 0.3. I also design, build and run my own products from start to finish.",
-    open: "Open to full-time roles, and to freelance or contract work.",
     live: "See live products",
     write: "Get in touch",
     drive: "Drive my buggy",

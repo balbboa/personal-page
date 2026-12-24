@@ -62,7 +62,6 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
             <div className="hero-words pb-10 pt-5 sm:pt-8">
               <h1 className="font-extrabold leading-[1.02] tracking-[-0.03em]">{hero.title}</h1>
               <p className="mt-6 max-w-[36rem] text-lg leading-relaxed">{hero.body}</p>
-              <p className="mt-3 max-w-[36rem] text-lg font-bold leading-relaxed">{hero.open}</p>
               <p className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 text-lg font-bold">
                 <a className="dark-pill inline-flex min-h-12 items-center rounded-full px-6 hover:underline" href="#projects">{hero.live}</a>
                 <a className="link inline-flex min-h-12 items-center" href="#contact">{hero.write}</a>

@@ -25,7 +25,6 @@ export const pt: Content = {
   hero: {
     title: "Faço sistemas lentos ficarem rápidos e crio meus próprios produtos.",
     body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes internacionais. Em uma plataforma de vendas usada em mais de 16 mercados, reduzi uma consulta do painel de 8,8 para 0,3 segundo. Também crio, construo e opero meus próprios produtos do começo ao fim.",
-    open: "Aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato.",
     live: "Ver produtos no ar",
     write: "Fale comigo",
     drive: "Dirigir meu buggy",
