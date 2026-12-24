@@ -2,14 +2,14 @@
 
 import type { Content } from "@/content/types";
 import { HREFLANG, PATHS, type Locale } from "@/lib/i18n";
-import { readingSection } from "@/lib/reading-section";
+import { readingPlace } from "@/lib/reading-section";
 
 const SLOT = "flex h-11 items-center px-0.5 rounded-full";
 const RAISED = "flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-bold uppercase lg:px-2.5";
 
 /**
  * A two-position switch, one flag and code per language, with the current one raised.
- * The other flag is a plain link; with JavaScript it also keeps the section being read.
+ * The other flag is a plain link; with JavaScript it also keeps the project, job or section being read.
  */
 export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content["nav"] }) {
   return (
@@ -35,8 +35,8 @@ export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content
             aria-label={`${language.toUpperCase()}, ${copy.switchTo}`}
             className={`group ${SLOT} focus-visible:outline-foam focus-visible:-outline-offset-4`}
             onClick={(event) => {
-              const section = readingSection();
-              event.currentTarget.href = section ? `${PATHS[language]}#${section}` : PATHS[language];
+              const place = readingPlace();
+              event.currentTarget.href = place ? `${PATHS[language]}#${place}` : PATHS[language];
             }}
           >
             <span className={`${RAISED} text-foam transition group-hover:bg-foam/25 group-active:bg-foam/40 motion-reduce:transition-none`}>

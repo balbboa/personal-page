@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { Card, Content } from "@/content/types";
 import type { Game } from "@/drive/game";
 import type { SignText } from "@/drive/models";
 import type { PlaceId } from "@/drive/terrain";
-import { reveal } from "./ProjectRow";
+import { NewTab, reveal } from "./ProjectRow";
 
 type Status = "idle" | "loading" | "running" | "paused" | "failed";
 /** What a place says: on its sign, and on the card shown next to it. `entry` is where this page tells it in full. */
@@ -33,6 +34,8 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
   const [radio, setRadio] = useState(false);
   const [looking, setLooking] = useState(false);
   const [place, setPlace] = useState<PlaceId | null>(null);
+  /** Where on the page a card has led to: the way back to the scene shows there. */
+  const [trail, setTrail] = useState<Element | null>(null);
   const [problem, setProblem] = useState<"download" | "graphics">("graphics");
   // A canvas that lost its graphics cannot be used again, so every failure gets a new one.
   const [attempt, setAttempt] = useState(0);
@@ -57,8 +60,17 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
       },
       { rootMargin: "300px" },
     );
-    near.observe(stage.current!);
+    // Only for those who are using the page: on a tall screen the scene is close from the start.
+    const signs = ["scroll", "pointerdown", "keydown"] as const;
+    const wait = new AbortController();
+    const watch = () => {
+      wait.abort();
+      near.observe(stage.current!);
+    };
+    if (window.scrollY > 0) watch();
+    else for (const sign of signs) window.addEventListener(sign, watch, { passive: true, signal: wait.signal });
     return () => {
+      wait.abort();
       near.disconnect();
       clearTimeout(dozing.current);
       game.current?.dispose();
@@ -80,6 +92,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
   async function start() {
     if (starting.current) return;
     wasHere.current = true;
+    setTrail(null);
     if (!game.current) {
       starting.current = true;
       setStatus("loading");
@@ -128,9 +141,17 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     game.current?.stop();
     wasHere.current = false;
-    reveal(event.currentTarget.hash);
+    const { hash } = event.currentTarget;
+    reveal(hash);
+    setTrail(document.querySelector(`${hash} [data-back]`));
     // Later, since pausing takes this link away before the browser has followed it.
     setTimeout(() => setStatus("paused"));
+  }
+
+  /** The browser follows the link first, since starting takes it away. */
+  function comeBack(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    setTimeout(start);
   }
 
   function fail(reason: typeof problem) {
@@ -150,10 +171,12 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
 
   function reset() {
     game.current?.reset();
+    game.current?.setLook(false);
+    setLooking(false);
     setPlace(null);
     setSettled(false);
     setDriven(false);
-    canvas.current?.focus({ preventScroll: true });
+    start();
   }
 
   function toggleRadio() {
@@ -189,14 +212,14 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
   const away = resting && !awake;
   const fade = (gone: boolean) => `transition-opacity motion-reduce:transition-none ${gone ? "opacity-0 duration-1000" : "duration-200"}`;
   /** Buttons out of sight take no presses, but the keyboard still finds them. */
-  const extra = `${fade(away)} ${away ? "pointer-events-none focus-within:pointer-events-auto focus-within:opacity-100" : "pointer-events-auto"}`;
+  const extra = (gone: boolean) => `${fade(gone)} ${gone ? "pointer-events-none focus-within:pointer-events-auto focus-within:opacity-100" : "pointer-events-auto"}`;
   /** Once driving, the opening card shrinks to the controls, to leave room on a phone. Looking around has its own. */
   const opening = !place && !settled;
   const brief = opening && driven;
   const help = (
     <>
-      <span className="pointer-coarse:hidden">{copy.help.keys}</span>
-      <span className="hidden pointer-coarse:inline">{copy.help.touch}</span>
+      <span className="pointer-coarse:hidden">{copy.help.keys}{running && ` ${copy.help.stop.keys}`}</span>
+      <span className="hidden pointer-coarse:inline">{copy.help.touch}{running && ` ${copy.help.stop.touch}`}</span>
     </>
   );
 
@@ -239,7 +262,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
       </noscript>
 
       {!running && (
-        <div data-demo className={`absolute inset-0 flex flex-col items-center justify-end p-6 pb-10 sm:pb-14 ${status === "paused" ? "bg-petrol/45" : ""} ${hydrated ? "" : "invisible"}`}>
+        <div data-demo className={`absolute inset-0 flex flex-col items-center justify-end p-6 pb-10 sm:pb-14 ${status === "paused" ? "bg-petrol/45" : status === "idle" || status === "loading" ? "start-spot" : ""} ${hydrated ? "" : "invisible"}`}>
           {status === "failed" && (
             <p role="alert" className="mb-4 max-w-[34rem] rounded-2xl bg-foam px-6 py-4 text-lg">
               {problem === "download" ? copy.offline : copy.failed}
@@ -261,23 +284,25 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
               {status === "loading" && <span aria-hidden="true" className="loading-bar" />}
             </button>
           </div>
+          {status === "paused" && (
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <a href="#projects" className={`${BUTTON} light-pill flex items-center`}>{copy.instead}</a>
+              <button type="button" onClick={reset} className={`${BUTTON} light-pill`}>{copy.reset}</button>
+            </div>
+          )}
         </div>
       )}
 
       {running && (
         <>
           <div className={`pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between gap-x-1.5 sm:inset-x-6 sm:top-6`}>
+            <button type="button" onClick={stop} className={`${BUTTON} dark-pill pointer-events-auto hover:underline`}>{copy.stop}</button>
             <div className="flex gap-1.5 sm:gap-2">
-              <button type="button" onClick={stop} className={`${BUTTON} dark-pill pointer-events-auto hover:underline`}>{copy.stop}</button>
-              <div data-fades className={extra}>
-                <button type="button" onClick={reset} className={`${BUTTON} light-pill`}>{copy.reset}</button>
-              </div>
-            </div>
-            <div data-fades className={`${extra} flex gap-1.5 sm:gap-2`}>
-              <ToggleButton label={copy.radio} on={radio} onClick={toggleRadio}>
+              <ToggleButton label={copy.radio} on={radio} onClick={toggleRadio} className={extra(away)}>
                 <path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z" />
               </ToggleButton>
-              <ToggleButton label={copy.look} on={looking} onClick={toggleLook}>
+              {/* The only way back to driving by hand, so it stays while it is on. */}
+              <ToggleButton label={copy.look} on={looking} onClick={toggleLook} className={extra(away && !looking)}>
                 <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm12.3 0a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0Z" />
               </ToggleButton>
             </div>
@@ -294,7 +319,8 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
                     {card.title}{" "}
                     {card.year && <span className="ml-3 text-base font-semibold text-petrol-soft">{card.year}</span>}
                   </p>
-                  <p className="mt-1 leading-snug">{card.body}</p>
+                  {/* On phones there is little room beside the project, and its text is a tap away. */}
+                  <p className={`mt-1 leading-snug ${card.year ? "max-sm:hidden" : ""}`}>{card.body}</p>
                 </div>
               )}
               {opening && <p className={`leading-snug ${brief ? "" : "mt-2 [@media(max-height:40rem)]:mt-0"}`}>{help}</p>}
@@ -304,8 +330,9 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
                   {card.link && (
                     <a className="link pointer-events-auto flex min-h-11 items-center font-bold" href={card.link.href} target="_blank" rel="noopener">
                       <span>
-                        {card.link.label}{" "}
-                        <span className="font-normal">({card.link.foreign && `${card.link.foreign}, `}{copy.newTab})</span>
+                        {card.link.label}
+                        {card.link.foreign && <span className="font-normal"> ({card.link.foreign})</span>}
+                        <NewTab label={copy.newTab} />
                       </span>
                     </a>
                   )}
@@ -315,18 +342,25 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
           </div>
         </>
       )}
+
+      {trail && status === "paused" && createPortal(
+        <a href="#buggy" onClick={comeBack} className="link flex min-h-11 w-fit items-center font-bold">{copy.back}</a>,
+        trail,
+      )}
     </div>
   );
 }
 
-function ToggleButton({ label, on, onClick, children }: { label: string; on: boolean; onClick: () => void; children: ReactNode }) {
+function ToggleButton({ label, on, onClick, children, className }: { label: string; on: boolean; onClick: () => void; children: ReactNode; className: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      data-fades
       aria-pressed={on}
-      className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-sm font-bold min-[22rem]:px-2.5 min-[22rem]:text-base min-[24rem]:px-3 sm:px-4 ${on ? "dark-pill" : "light-pill"}`}
+      className={`${className} flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full px-2 text-sm font-bold min-[22rem]:px-2.5 min-[22rem]:text-base min-[24rem]:px-3 sm:px-4 ${on ? "on-pill" : "light-pill"}`}
     >
+      {on && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-current" />}
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {children}
       </svg>

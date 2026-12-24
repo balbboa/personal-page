@@ -15,6 +15,8 @@ const PAGES = [
   { path: "/pt", content: pt, lang: "pt-BR", other: "/", start: "Começar a dirigir", resume: "Continuar dirigindo", reset: "Recomeçar" },
 ];
 const SECTIONS = ["drive", "experience", "projects", "method", "skills", "contact"];
+/** The method is part of the projects, as far as the menu goes. */
+const MENU = SECTIONS.filter((id) => id !== "method");
 /** Whether a link shows from end to end, with nothing over it. */
 const uncovered = (link: Element) => {
   const { left, right, top, height } = link.getBoundingClientRect();
@@ -70,11 +72,19 @@ for (const p of PAGES) {
       await expect(page.getByRole("button", { name: p.resume })).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(stage(page)).toHaveAttribute("data-drive", "running");
-      await page.getByRole("button", { name: p.reset }).focus();
+      // Starting over cannot be undone, so it is not beside Stop but one step away.
+      await expect(page.getByRole("button", { name: p.reset })).toHaveCount(0);
+      const look = page.getByRole("button", { name: p.content.drive.look });
+      await look.press("Enter");
+      await expect(look).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");
       await expect(stage(page)).toHaveAttribute("data-drive", "paused");
-      await page.keyboard.press("Enter");
+      await expect(stage(page).getByRole("link", { name: p.content.drive.instead })).toHaveAttribute("href", "#projects");
+      for (const way of Object.values(p.content.drive.help.stop)) await expect(stage(page)).not.toContainText(way);
       await page.getByRole("button", { name: p.reset }).click();
+      await expect(stage(page)).toHaveAttribute("data-drive", "running");
+      await expect(page.locator("canvas")).toBeFocused();
+      await expect(look).toHaveAttribute("aria-pressed", "false");
       await expect(status).toContainText(p.content.drive.hint.title);
     });
 
@@ -132,12 +142,18 @@ for (const p of PAGES) {
       await expect(stage(page)).toHaveAttribute("data-resting", "true", { timeout: 60_000 });
       // The texts may have been woken for 4 s, and take 1 s to fade.
       await expect(stage(page).getByRole("status")).toHaveCSS("opacity", "0", { timeout: 15_000 });
-      // A finger where "Start over" went must not start over, which would bring back the opening words.
+      // The way back to driving stays, while the radio fades. A finger where that was must not switch it on.
       // A mouse brings the button back by moving there, before it can press.
-      const { x, y, width, height } = (await page.getByRole("button", { name: p.reset }).boundingBox())!;
+      await expect(look).toHaveCSS("opacity", "1");
+      expect(await look.evaluate((el) => { const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)); })).toBe(true);
+      const { x, y, width, height } = (await radio.boundingBox())!;
       if (isMobile) await page.touchscreen.tap(x + width / 2, y + height / 2);
       else await page.mouse.move(x + width / 2, y + height / 2);
       await expect(stage(page).getByRole("status")).toHaveCSS("opacity", "1");
+      await expect(radio).toHaveAttribute("aria-pressed", "false");
+      // Switched on, it does not look like Stop.
+      const ground = (name: string) => page.getByRole("button", { name }).evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(await ground(p.content.drive.look)).not.toBe(await ground(p.content.drive.stop));
       await look.click();
       await expect(look).toHaveAttribute("aria-pressed", "false");
       await expect(stage(page).getByRole("status")).not.toContainText(p.content.drive.hint.title);
@@ -171,16 +187,15 @@ for (const p of PAGES) {
       await expect.poll(sound).toBe("suspended");
     });
 
-    test("the 3D code waits until the visitor is near it", async ({ page }) => {
+    test("the 3D code waits until the visitor is near it, and uses the page", async ({ page }) => {
       const scripts: string[] = [];
       page.on("request", (request) => request.resourceType() === "script" && scripts.push(request.url()));
       await page.goto(p.path, { waitUntil: "networkidle" });
       const before = scripts.length;
-      const near = await stage(page).evaluate((el) => el.getBoundingClientRect().top < window.innerHeight + 300);
-      if (!near) {
-        await stage(page).evaluate((el) => el.scrollIntoView());
-        await expect.poll(() => scripts.length).toBeGreaterThan(before);
-      }
+      await page.waitForTimeout(1500);
+      expect(scripts.length).toBe(before);
+      await stage(page).evaluate((el) => el.scrollIntoView());
+      await expect.poll(() => scripts.length).toBeGreaterThan(before);
       await expect(page.locator("canvas")).toHaveAttribute("aria-hidden", "true");
     });
 
@@ -232,17 +247,14 @@ for (const p of PAGES) {
       test.slow();
       await page.goto(p.path, { waitUntil: "networkidle" });
       await page.route("**/_next/static/**/*.js", (route) => route.abort());
-      const preloaded = await stage(page).evaluate((el) => el.getBoundingClientRect().top < window.innerHeight + 300);
       await stage(page).evaluate((el) => el.scrollIntoView({ block: "center" }));
       const button = page.locator("[data-demo] button");
       await button.click();
-      if (!preloaded) {
-        await expect(stage(page).getByRole("alert")).toHaveText(p.content.drive.offline);
-        await expect(stage(page).getByRole("link")).toHaveCount(0);
-        await expect(button).toBeFocused();
-        await page.unroute("**/_next/static/**/*.js");
-        await button.click();
-      }
+      await expect(stage(page).getByRole("alert")).toHaveText(p.content.drive.offline);
+      await expect(stage(page).getByRole("link")).toHaveCount(0);
+      await expect(button).toBeFocused();
+      await page.unroute("**/_next/static/**/*.js");
+      await button.click();
       await expect(stage(page)).toHaveAttribute("data-drive", "running", { timeout: 20_000 });
       await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
       await expect(stage(page).getByRole("alert")).toHaveText(p.content.drive.failed);
@@ -292,15 +304,17 @@ for (const p of PAGES) {
       await expect(stage(page)).toHaveAttribute("data-drive", "paused");
     });
 
-    test("a card in the scene leads to its project on the page, opening it if it is one of the older ones", async ({ page }) => {
+    test("a card in the scene leads to its project on the page, opening it if it is one of the older ones, and back", async ({ page }) => {
       test.setTimeout(120_000);
       await page.goto(p.path);
       await startDriving(page, p.start);
       await page.locator("canvas").focus();
       await page.keyboard.down("ArrowUp");
       // The oldest project stands closest to the start.
-      const { name, body } = p.content.projects.items.at(-1)!;
+      const { name, body, what } = p.content.projects.items.at(-1)!;
       await expect(page.locator(".drive-card")).toContainText(name, { timeout: 60_000 });
+      // On a phone the card would hide the project it is about, so it says less.
+      await expect(page.locator(".drive-card").getByText(what)).toBeVisible({ visible: page.viewportSize()!.width >= 640 });
       await page.keyboard.up("ArrowUp");
       const entry = page.locator("#project-myo");
       await expect(entry.getByText(body)).toBeHidden();
@@ -311,6 +325,15 @@ for (const p of PAGES) {
       const gap = await entry.evaluate((el) => el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom);
       expect(gap).toBeGreaterThanOrEqual(-1);
       expect(gap).toBeLessThan(200);
+      const back = page.getByRole("link", { name: p.content.drive.back });
+      await expect(entry.getByRole("link", { name: p.content.drive.back })).toBeVisible();
+      await back.click();
+      await expect(stage(page)).toHaveAttribute("data-drive", "running");
+      await expect(page.locator("canvas")).toBeFocused();
+      await expect(stage(page)).toBeInViewport({ ratio: 0.8 });
+      await expect(back).toHaveCount(0);
+      await expect(page.locator(".drive-card"), "where it was").toContainText(name);
+      await page.keyboard.press("Escape");
       // The other kinds of entry are too far to drive to, so the same card is pointed at them.
       for (const target of ["#project-gridelo", "#experience"]) {
         await page.getByRole("button", { name: p.resume }).click();
@@ -320,6 +343,8 @@ for (const p of PAGES) {
         await read.click();
         await expect(page.locator(target)).toBeFocused();
         await expect(page.locator(target)).toBeInViewport();
+        await expect(page.locator(target).getByRole("link", { name: p.content.drive.back })).toBeVisible();
+        await expect(back).toHaveCount(1);
         await expect(stage(page)).toHaveAttribute("data-drive", "paused");
         // And it stays there, with the results that wait for a tap still closed.
         await page.waitForTimeout(300);
@@ -363,12 +388,13 @@ for (const p of PAGES) {
       expect(html.match(/\\"entry\\":/g)).toHaveLength(p.content.projects.items.length + 1);
     });
 
-    test("older projects take one line, and open by keyboard, press or address", async ({ page }) => {
+    test("minor and older projects take one line, and open by keyboard, press or address", async ({ page }) => {
       await page.goto(`${p.path}#project-wii`);
       const row = (id: string) => page.locator(`#project-${id}`);
       await expect(row("wii").locator("details")).toHaveAttribute("open");
       await expect(row("wii")).toBeInViewport();
-      await expect(page.locator("#projects details")).toHaveCount(5);
+      // Those that lead are rows on phones only.
+      await expect(page.locator("#projects details:visible")).toHaveCount(page.viewportSize()!.width < 640 ? 9 : 7);
       await expect(page.locator("#projects details[open]")).toHaveCount(1);
       // The one that is live can be visited without opening it.
       await expect(row("pje").getByRole("link")).toBeVisible();
@@ -381,7 +407,7 @@ for (const p of PAGES) {
       await expect(row("sculptor").locator("details")).not.toHaveAttribute("open");
       await page.setViewportSize({ width: 320, height: 640 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-      const pictures = page.locator('#projects img[src*="objects"]');
+      const pictures = page.locator('#projects img[src*="objects"]:visible');
       await expect(pictures).toHaveCount(p.content.projects.items.length);
       for (const picture of await pictures.all()) {
         await picture.scrollIntoViewIfNeeded();
@@ -432,7 +458,7 @@ for (const p of PAGES) {
     test("how to drive and how to stop stay in view until the visitor drives, and hidden buttons take no presses", async ({ page, isMobile }) => {
       test.slow();
       const help = isMobile ? p.content.drive.help.touch : p.content.drive.help.keys;
-      const { reset, look } = { reset: p.reset, look: p.content.drive.look };
+      const { radio, look } = p.content.drive;
       await page.goto(p.path);
       await startDriving(page, p.start);
       const status = stage(page).getByRole("status");
@@ -441,7 +467,7 @@ for (const p of PAGES) {
       // Buttons stay up under a mouse, so it goes back to the scene.
       const scene = (await page.locator("canvas").boundingBox())!;
       if (!isMobile) await page.mouse.move(scene.x + scene.width / 2, scene.y + scene.height / 2);
-      const spot = (await page.getByRole("button", { name: reset }).boundingBox())!;
+      const spot = (await page.getByRole("button", { name: radio }).boundingBox())!;
       const [x, y] = [spot.x + spot.width / 2, spot.y + spot.height / 2];
       const target = () => page.evaluate(([left, top]) => document.elementFromPoint(left, top)!.tagName, [x, y]);
       await expect(stage(page)).toHaveAttribute("data-resting", "true", { timeout: 60_000 });
@@ -618,7 +644,7 @@ for (const p of PAGES) {
     test("the section links work at this size and mark the section being read", async ({ page }) => {
       await page.goto(p.path);
       const nav = page.getByRole("navigation");
-      for (const id of [...SECTIONS, "drive"]) {
+      for (const id of [...MENU, "drive"]) {
         await nav.locator(`a[href="${target(id)}"]`).click();
         await expect(id === "drive" ? page.getByRole("button", { name: p.start }) : page.locator(`#${id} h2`).first()).toBeInViewport({ ratio: 1 });
         await expect(nav.locator("[aria-current]")).toHaveAttribute("href", target(id));
@@ -626,6 +652,8 @@ for (const p of PAGES) {
         const covered = await page.evaluate((target) => document.querySelector("header")!.getBoundingClientRect().bottom - document.querySelector(target)!.getBoundingClientRect().top, target(id));
         expect(covered).toBeLessThanOrEqual(1);
       }
+      await page.locator("#method").evaluate((el) => el.scrollIntoView());
+      await expect(nav.locator("[aria-current]")).toHaveAttribute("href", "#projects");
       // Back at the top nothing is marked, and the row starts from its first link again.
       await nav.locator('a[href="#contact"]').click();
       await expect(nav.locator("[aria-current]")).toHaveAttribute("href", "#contact");
@@ -652,17 +680,20 @@ for (const p of PAGES) {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(p.path);
       await page.locator('header a[href="#top"]').focus();
-      for (const key of ["Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      for (const key of ["Tab", "Tab", "Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
         await page.keyboard.press(key);
         await expect.poll(() => page.locator("header a:focus").evaluate(uncovered)).toBe(true);
       }
-      // A link that shows through the fade beside Contact can be pressed there.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(p.path);
-      const contact = (await page.locator('header a[href="#contact"]').boundingBox())!;
-      await page.mouse.click(contact.x - 10, contact.y + contact.height / 2);
-      await expect(page).toHaveURL(/#method$/);
+      // Before any of that, a common phone shows every link whole, and the smallest one the projects.
+      for (const [width, last] of [[390, 5], [320, 3]]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(p.path);
+        const links = page.locator("nav a");
+        for (let i = 0; i < last; i++) {
+          expect(await links.nth(i).evaluate(uncovered), `link ${i + 1} at ${width}`).toBe(true);
+          expect((await links.nth(i).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+        }
+      }
     });
 
     test("skipping to the content shows the title below the header", async ({ page }) => {
@@ -700,16 +731,19 @@ for (const p of PAGES) {
 
     test("the current job shows three results on small screens and six on large ones", async ({ page }) => {
       const { points } = p.content.experience.roles[0];
-      const shown = () => page.locator("#experience li").first().locator("dt").evaluateAll((all) => all.filter((el) => el.checkVisibility({ contentVisibilityAuto: true }) && el.getBoundingClientRect().height > 0).length);
+      const shown = () => page.locator("#experience li").first().locator("h4").evaluateAll((all) => all.filter((el) => el.checkVisibility({ contentVisibilityAuto: true }) && el.getBoundingClientRect().height > 0).length);
       const more = page.locator("#experience summary");
       await page.setViewportSize({ width: 1024, height: 800 });
       await page.goto(p.path);
       expect(await shown()).toBe(points.length);
       await expect(more).toBeHidden();
       // Two columns with the same space between their rows.
-      const boxes = await page.locator("#experience li").first().locator("dl > div").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
-      const space = (row: number) => Math.round(boxes[row * 2].top - Math.max(boxes[row * 2 - 1].bottom, boxes[row * 2 - 2].bottom));
+      const boxes = await page.locator("#experience li").first().locator(".results > div").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+      // The first result has a row to itself.
+      const space = (row: number) => Math.round(boxes[row * 2 - 1].top - Math.max(boxes[row * 2 - 2].bottom, row > 1 ? boxes[row * 2 - 3].bottom : 0));
       expect(space(1)).toBe(space(2));
+      expect(space(2)).toBe(space(3));
+      for (const { value, label } of points[0].figures!) await expect(page.locator("#experience dl > div", { hasText: label })).toContainText(value);
       // Browsers that cannot show a closed row in full keep the row, with room between its results.
       await page.evaluate(() => {
         const drop = (rules: CSSRuleList, parent: { deleteRule: (at: number) => void }) => [...rules].map((rule, at) => ({ rule, at })).reverse().forEach(({ rule, at }) => {
@@ -721,7 +755,7 @@ for (const p of PAGES) {
       await expect(more).toBeVisible();
       expect(await shown()).toBe(3);
       await more.click();
-      const opened = await page.locator(".more-results dl > div").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
+      const opened = await page.locator(".more-results .results > div").evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ top, bottom }) => ({ top, bottom })));
       expect(opened[1].top - opened[0].bottom).toBeGreaterThan(20);
       await page.reload();
       await page.setViewportSize({ width: 390, height: 844 });
@@ -736,15 +770,23 @@ for (const p of PAGES) {
       await page.goto(p.path);
       for (const { name, year, link, image } of p.content.projects.items) {
         if (link && image) await expect(page.locator("#projects").getByRole("link", { name: link.label })).toHaveCount(1);
-        else await expect(page.getByRole("heading", { name: `${name} ${year}`, exact: true })).toHaveCount(1);
+        else await expect(page.locator("#projects").getByRole("heading", { name: `${name} ${year}`, exact: true })).toHaveCount(1);
       }
     });
 
-    test("links say when a site is in the other language", async ({ page }) => {
+    test("links say when a site is in the other language, and that they open a new tab", async ({ page }) => {
       await page.goto(p.path);
       const { foreign, items } = p.content.projects;
+      const outside = await page.locator('main a[href^="http"]').evaluateAll((all) => all.map((a) => [a.getAttribute("target"), a.getAttribute("rel"), a.textContent, !!a.querySelector("svg"), a.ariaHidden]));
+      expect(outside.length).toBeGreaterThan(8);
+      for (const [target, rel, text, arrow, hidden] of outside) {
+        expect([target, rel]).toEqual(["_blank", "noopener"]);
+        if (!hidden) expect([String(text).endsWith(`(${p.content.drive.newTab})`), arrow]).toEqual([true, true]);
+      }
       for (const { id, link } of items) if (link) {
-        await expect(page.locator(`#project-${id} a[href="${link.href}"]`).last()).toHaveText((p.path === "/" ? ["novas", "pje"] : ["aferium"]).includes(id) ? `${link.label} (${foreign})` : link.label);
+        const beside = page.locator(`#project-${id} a[href="${link.href}"]`).last().locator("..");
+        await expect(beside).toContainText(link.label);
+        await expect(beside.getByText(`(${foreign})`)).toHaveCount((p.path === "/" ? ["novas", "pje"] : ["aferium"]).includes(id) ? 1 : 0);
       }
     });
 
@@ -781,6 +823,152 @@ for (const p of PAGES) {
       });
     }
 
+    for (const id of ["project-gridelo", "project-wii", "role-2021"]) {
+      test(`the language switch keeps the place at ${id}`, async ({ page }) => {
+        await page.goto(p.path);
+        await page.locator(`#${id}`).evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * 0.35));
+        await page.locator("header a[hreflang]").focus();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new RegExp(`${p.other}#${id}$`));
+        await expect(page.locator(`#${id} :is(h3, h4)`).first()).toBeInViewport();
+        if (id === "project-wii") await expect(page.locator(`#${id} details`)).toHaveAttribute("open");
+      });
+    }
+
+    test("the language switch keeps the item a link led to, however short", async ({ page }) => {
+      for (const id of ["project-wii", "project-sculptor", "project-rota", "project-p7s", "project-devkit", "role-2020"]) {
+        await page.goto("about:blank");
+        await page.goto(`${p.path}#${id}`);
+        await expect(page.locator(`#${id}`)).toBeInViewport();
+        await page.locator("header a[hreflang]").focus();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new RegExp(`${p.other}#${id}$`));
+      }
+    });
+
+    test("the language switch keeps the open row being read, not a closed one above it", async ({ page }) => {
+      for (const id of ["project-p7s", "project-tickets", "project-sculptor", "project-myo"]) {
+        // The address still names a row left behind.
+        await page.goto("about:blank");
+        await page.goto(`${p.path}#project-rota`);
+        await page.locator(`#${id} summary`).click();
+        for (const at of [0.2, 0.3]) {
+          await page.locator(`#${id}`).evaluate((el, share) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * share), at);
+          const link = page.locator("header a[hreflang]");
+          // Only the address it would go to, to stay on the page.
+          const href = await link.evaluate((el: HTMLAnchorElement) => {
+            el.addEventListener("click", (event) => event.preventDefault(), { once: true });
+            el.click();
+            return el.getAttribute("href");
+          });
+          expect(href, `${id} at ${at}`).toBe(`${p.other}#${id}`);
+        }
+      }
+    });
+
+    test("the first screen says what matters, at every common size", async ({ page }) => {
+      const { open, live, drive } = p.content.hero;
+      for (const size of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
+        await page.setViewportSize(size);
+        await page.goto(p.path);
+        await expect(page.getByText(open, { exact: true })).toBeInViewport({ ratio: 1 });
+        for (const name of [live, drive]) await expect(page.getByRole("link", { name }), `${name} at ${size.width}`).toBeInViewport({ ratio: 1 });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      expect(await stage(page).evaluate((el) => window.innerHeight - el.getBoundingClientRect().top)).toBeGreaterThan(20);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+      expect(await page.locator("h1 + p").evaluate((el) => window.innerHeight - el.getBoundingClientRect().top)).toBeGreaterThan(60);
+    });
+
+    test("the start button leaves the buggy in the still picture free", async ({ page }) => {
+      await page.goto(p.path);
+      // Where the buggy and its driver are in the picture.
+      const buggy = { left: 672, right: 1145, top: 445, bottom: 825 };
+      for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 844, height: 390 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+        await page.setViewportSize(size);
+        const scene = (await stage(page).boundingBox())!;
+        const box = (await page.getByRole("button", { name: p.start }).boundingBox())!;
+        const scale = Math.max(scene.width / 1600, scene.height / 900);
+        const x = (at: number) => scene.x + scene.width / 2 + (at - 800) * scale;
+        const y = (at: number) => scene.y + scene.height / 2 + (at - 450) * scale;
+        const apart = box.x + box.width <= x(buggy.left) || box.x >= x(buggy.right) || box.y + box.height <= y(buggy.top) || box.y >= y(buggy.bottom);
+        expect(apart, `at ${size.width}`).toBe(true);
+      }
+    });
+
+    test("reads in full on paper, with everything open and nothing pale", async ({ page }) => {
+      await page.goto(p.path);
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width: 718, height: 1000 });
+      await page.emulateMedia({ media: "print" });
+      for (const { body } of p.content.projects.items) await expect(page.locator("#projects").getByText(body).filter({ visible: true })).toHaveCount(1);
+      for (const { title } of p.content.experience.roles[0].points) await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      for (const line of await page.locator("#method svg [stroke]").all()) expect(await line.evaluate((el) => getComputedStyle(el).stroke)).not.toMatch(/243, 250, 249|207, 229, 226/);
+      for (const gone of ["body > header", "#drive", 'main a[href="#buggy"]', "[data-copy]", ".more-results summary"]) await expect(page.locator(gone)).toBeHidden();
+      const inks = await page.locator("main :is(h1, h2, h3, h4, p, dt, dd, a)").evaluateAll((all) => [...new Set(all.map((el) => `${getComputedStyle(el).color} on ${getComputedStyle(el).backgroundColor}`))]);
+      expect(inks).toEqual(["rgb(8, 48, 58) on rgba(0, 0, 0, 0)"]);
+      await page.emulateMedia({ media: "screen" });
+      await page.setViewportSize(test.info().project.use.viewport!);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+      await expect(page.locator("#projects details[open]")).toHaveCount(0);
+    });
+
+    test("a font that arrives late moves nothing much", async ({ page }) => {
+      await page.route("**/*.woff2", async (route) => {
+        await new Promise((done) => setTimeout(done, 1500));
+        await route.continue();
+      });
+      await page.addInitScript(() => new PerformanceObserver((list) => list.getEntries().forEach((entry) => (document.documentElement.dataset.shift = String(Number(document.documentElement.dataset.shift ?? 0) + (entry as unknown as { value: number }).value)))).observe({ type: "layout-shift", buffered: true }));
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.goto(p.path, { waitUntil: "commit" });
+        await expect.poll(() => page.evaluate(() => [...document.fonts].some((font) => font.family === "schibsted" && font.status === "loaded")), { timeout: 15_000 }).toBe(true);
+        await page.waitForTimeout(500);
+        expect(Number(await page.evaluate(() => document.documentElement.dataset.shift ?? 0)), `at ${width}`).toBeLessThan(0.1);
+      }
+    });
+
+    test("lines are short enough to read, and no year stands alone", async ({ page }) => {
+      for (const width of [390, 844, 1023, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(p.path);
+        const found = await page.evaluate(() => {
+          const long = [...document.querySelectorAll<HTMLElement>("main p, main dd")].filter((el) => el.offsetParent && el.textContent!.length > 80).flatMap((el) => {
+            // Letters on each line, from where each one stands.
+            const lines = new Map<number, number>();
+            const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) for (let at = 0; at < (texts.currentNode as Text).length; at++) {
+              const range = document.createRange();
+              range.setStart(texts.currentNode, at);
+              range.setEnd(texts.currentNode, at + 1);
+              const bottom = Math.round(range.getBoundingClientRect().bottom);
+              lines.set(bottom, (lines.get(bottom) ?? 0) + 1);
+            }
+            const most = Math.max(...lines.values());
+            return most > 80 ? [`${most}: ${el.textContent!.slice(0, 40)}`] : [];
+          });
+          const alone = [...document.querySelectorAll<HTMLElement>("#projects h4")].filter((title) => {
+            const range = document.createRange();
+            range.selectNodeContents(title.querySelector(".whitespace-nowrap")!.firstChild!);
+            return title.offsetParent && Math.abs(range.getBoundingClientRect().bottom - title.querySelector(".whitespace-nowrap > span")!.getBoundingClientRect().bottom) > 12;
+          });
+          return { long, alone: alone.map((title) => title.textContent) };
+        });
+        expect(found, `at ${width}`).toEqual({ long: [], alone: [] });
+      }
+    });
+
+    test("project pictures load, in a closer view on phones", async ({ page }) => {
+      await page.goto(p.path);
+      const phone = page.viewportSize()!.width < 640;
+      for (const picture of await page.locator("#projects picture img").all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+        expect((await picture.evaluate((img: HTMLImageElement) => img.currentSrc)).includes("-phone.webp")).toBe(phone);
+      }
+    });
+
     test("shows the picture and the text when scripts fail to load", async ({ page }) => {
       await page.route("**/_next/static/**/*.js", (route) => route.abort());
       await page.goto(p.path);
@@ -800,7 +988,7 @@ for (const p of PAGES) {
       await expect(notice).toBeInViewport({ ratio: 1 });
       await expect(notice).toHaveText(p.content.drive.noScript, { useInnerText: true });
       for (const { link } of p.content.projects.items) if (link) await expect(page.locator(`#projects a[href="${link.href}"]`).last()).toBeVisible();
-      await expect(page.getByRole("button", { name: p.content.contact.copy })).toBeHidden();
+      await expect(page.locator("[data-copy]")).toBeHidden();
       await expect(page.locator('#contact a[href^="mailto:"]')).toBeVisible();
       await context.close();
     });
@@ -875,8 +1063,31 @@ test("unknown addresses get a 404 page with a way home", async ({ page }) => {
   for (const path of ["/pt/xx", "/xx/old-link"]) expect((await page.goto(path))!.status()).toBe(404);
   for (const href of ["/#projects", "/#contact", "/pt#projects", "/pt#contact"]) await expect(page.locator(`a[href="${href}"]`)).toBeVisible();
   await expect(page.locator("main img")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is no page here");
   await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   await expect(page.getByRole("link", { name: "Ir para a página inicial" })).toHaveAttribute("href", "/pt");
+  for (const path of ["/pt/nada", "/pt/a/b"]) {
+    expect((await page.goto(path))!.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Não há página aqui");
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    await expect(page).toHaveTitle(/^Página não encontrada/);
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  }
+});
+
+test("the 404 page reads in both languages without scripts", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  for (const path of ["/nada", "/pt/nada"]) {
+    expect((await page.goto(path))!.status()).toBe(404);
+    for (const title of ["There is no page here", "Não há página aqui"]) await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page).toHaveTitle("Page not found, Arthur Balboa");
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  }
+  await context.close();
 });
 
 test("search, sharing and verification files are served", async ({ request, page }) => {

@@ -15,8 +15,8 @@ export const en: Content = {
     drive: "Buggy",
     experience: "Experience",
     projects: "Projects",
-    method: "Method",
     skills: "Skills",
+    skillsFull: "Skills and education",
     contact: "Contact",
     language: "Language",
     current: "English",
@@ -24,8 +24,8 @@ export const en: Content = {
   },
   hero: {
     title: "I make slow systems fast, and build products of my own.",
-    body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with Dutch and international teams on systems used in more than 16 markets. On one of them I cut the database writes of a nightly import by 81% to 93%. I also design, build and run my own products from start to finish.",
-    away: "Away from work: experimental music, art, philosophy and long rabbit holes.",
+    body: "I’m Arthur Balboa, a software engineer in Natal, Brazil. I work with Dutch and international teams. On a sales platform used in more than 16 markets, I took one dashboard query from 8.8 seconds to 0.3. I also design, build and run my own products from start to finish.",
+    open: "Open to full-time roles, and to freelance or contract work.",
     live: "See live products",
     write: "Get in touch",
     drive: "Drive my buggy",
@@ -51,11 +51,13 @@ export const en: Content = {
     looking: { touch: "Drag to look around. To hold and drive again, press “Look”.", keys: "Drag to look around, or press Q and E. To hold and drive again, press “Look”." },
     newTab: "opens in a new tab",
     read: "Read about it below",
+    back: "Back to the drive",
     help: {
-      touch: "Hold the scene to drive: left or right of the middle steers. Hold near the bottom edge to reverse. Stop is at the top left.",
-      keys: "Drive with the arrow keys or WASD, or hold the mouse button on the scene: left or right of the middle steers, near the bottom edge reverses. Q and E look around. Esc stops.",
+      touch: "Hold the scene to drive: left or right of the middle steers. Hold near the bottom edge to reverse.",
+      keys: "Drive with the arrow keys or WASD, or hold the mouse button on the scene: left or right of the middle steers, near the bottom edge reverses. Q and E look around.",
+      stop: { touch: "Stop is at the top left.", keys: "Esc stops." },
     },
-    hint: { title: "With or without thrills?", body: "That is what buggy drivers ask here. There is no goal: drive, float, or just sit still for a while." },
+    hint: { title: "With or without thrills?", body: "That is what buggy drivers ask here. There is no goal: drive, float or sit still. My projects line the sand, from the oldest to the newest." },
     sights: {
       ship: { sign: "International work", title: "International work", body: "Since 2023, for a Dutch consultancy: a sales platform used in more than 16 markets, designs for 20 European sports clubs and leagues, and a CRM behind 16 regional sites in 10 languages. Client names stay with the clients." },
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "The “bald hill” of Ponta Negra. In real life nobody may climb it: it has been closed since 1997 to protect the dune. Here you can." },
@@ -87,9 +89,13 @@ export const en: Content = {
           "I work in English every day with Dutch and international teams, mostly on Laravel and Vue systems that companies depend on. Client names stay with the clients, so here I only say what they do.",
         points: [
           {
-            product: "Sales platform for a global manufacturer",
+            product: "Sales platform for a global manufacturer, used in more than 16 markets",
+            figures: [
+              { value: "8.8 s to 0.3 s", label: "One dashboard query" },
+              { value: "81% to 93%", label: "Fewer database writes in a nightly import, depending on the size of the night’s import" },
+            ],
             title: "Queries that read up to 2.7 million rows, fixed",
-            body: "They scanned whole tables, and I stopped that by adding indexes or rewriting them. I also cut the database writes of a nightly import by 81% to 93%, fixed a nightly sync that never finished, and stopped a job loop that kept a queue worker busy around the clock.",
+            body: "They scanned whole tables, and I stopped that by adding indexes or rewriting them. I also fixed a nightly sync that never finished, and stopped a job loop that kept a queue worker busy around the clock.",
           },
           {
             product: "Framework for new products",
@@ -154,7 +160,7 @@ export const en: Content = {
   },
   projects: {
     title: "Projects",
-    more: "More projects, newest first",
+    more: "More projects",
     early: "Still early",
     foreign: "in Portuguese",
     older: "From 2017 to 2022",
@@ -308,7 +314,7 @@ export const en: Content = {
     ],
   },
   skills: {
-    title: "Skills",
+    title: "Skills and education",
     groups: [
       { name: "Backend", items: "PHP and Laravel, Python and FastAPI, Node.js, REST APIs, queues, multi-tenancy" },
       { name: "Data", items: "MySQL, PostgreSQL, Redis, Prisma, query tuning" },
@@ -335,6 +341,7 @@ export const en: Content = {
   contact: {
     title: "Say hello",
     body: "I’m open to full-time roles and to freelance or contract work. Questions about something here, or a slow system to compare notes on, are welcome too. Email is best.",
+    personal: "Away from work, I’m in Natal with my wife and our dog, never far from the sea.",
     github: "GitHub",
     linkedin: "LinkedIn",
     copy: "Copy address",

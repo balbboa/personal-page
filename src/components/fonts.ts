@@ -6,4 +6,6 @@ export const schibsted = localFont({
   src: "../app/fonts/schibsted-grotesk-latin-wght-normal.woff2",
   weight: "400 900",
   display: "swap",
+  // The stand-in is in globals.css: this one would have no bold of its own.
+  adjustFontFallback: false,
 });
