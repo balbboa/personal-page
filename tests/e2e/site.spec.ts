@@ -873,6 +873,14 @@ for (const p of PAGES) {
         await page.goto(p.path);
         for (const name of [live, drive]) await expect(page.getByRole("link", { name }), `${name} at ${size.width}`).toBeInViewport({ ratio: 1 });
       }
+      for (const width of [768, 820, 912]) {
+        await page.setViewportSize({ width, height: 1180 });
+        for (const part of await page.locator(".hero h1, .hero-words a, .hero img").all()) await expect(part).toBeInViewport({ ratio: 1 });
+      }
+      if (p.path === "/") {
+        await page.setViewportSize({ width: 820, height: 1180 });
+        expect(await page.locator("h1").evaluate((el) => Math.round((el as HTMLElement).offsetHeight / parseFloat(getComputedStyle(el).lineHeight)))).toBeLessThanOrEqual(4);
+      }
       await page.setViewportSize({ width: 1440, height: 900 });
       expect(await stage(page).evaluate((el) => window.innerHeight - el.getBoundingClientRect().top)).toBeGreaterThan(20);
       await page.setViewportSize({ width: 844, height: 390 });
@@ -893,6 +901,77 @@ for (const p of PAGES) {
         const y = (at: number) => scene.y + scene.height / 2 + (at - 450) * scale;
         const apart = box.x + box.width <= x(buggy.left) || box.x >= x(buggy.right) || box.y + box.height <= y(buggy.top) || box.y >= y(buggy.bottom);
         expect(apart, `at ${size.width}`).toBe(true);
+        const column = (await page.locator("#drive h2").boundingBox())!.x;
+        if (size.width >= 1024 || size.height <= 480) expect(Math.abs(box.x - column), `in line with the text at ${size.width}`).toBeLessThanOrEqual(1);
+      }
+    });
+
+    test("numbers keep their units, and the large results keep to one line", async ({ page }) => {
+      // The scene's cards are only on the page while driving, so the texts themselves are checked too.
+      expect(JSON.stringify(p.content).match(/[\d.,]+ (GB|m²|markets|mercados|seconds|segundo|million|milhões)/g)).toBeNull();
+      await page.goto(p.path);
+      for (const width of [320, 360, 390, 430, 640, 700, 768, 820, 912, 1023, 1024, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const found = await page.evaluate(() => {
+          const split: string[] = [];
+          const texts = document.createTreeWalker(document.querySelector("main")!, NodeFilter.SHOW_TEXT);
+          while (texts.nextNode()) for (const unit of (texts.currentNode as Text).data.matchAll(/[\d.,]+\s(GB|markets|mercados|seconds|segundo|million|milhões)/g)) {
+            const range = document.createRange();
+            range.setStart(texts.currentNode, unit.index);
+            range.setEnd(texts.currentNode, unit.index + unit[0].length);
+            if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) split.push(unit[0]);
+          }
+          const results = [...document.querySelectorAll<HTMLElement>("#experience dd")].map((el) => ({ lines: Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)), over: el.scrollWidth - el.clientWidth }));
+          return { split, results, sideways: document.documentElement.scrollWidth - window.innerWidth };
+        });
+        expect(found, `at ${width}`).toEqual({ split: [], results: [{ lines: 1, over: 0 }, { lines: 1, over: 0 }], sideways: expect.any(Number) });
+        expect(found.sideways, `at ${width}`).toBeLessThanOrEqual(0);
+      }
+    });
+
+    test("what opens in place answers a mouse and a press", async ({ page, isMobile }) => {
+      test.skip(isMobile, "Needs a mouse");
+      await page.setViewportSize({ width: 900, height: 800 });
+      await page.goto(p.path);
+      for (const row of ["#project-wii summary", "#project-pje summary", ".more-results summary"]) {
+        const line = () => page.locator(`${row} .row-title`).last().evaluate((el) => { const { textDecorationLine, textDecorationThickness } = getComputedStyle(el); return textDecorationLine === "none" ? "none" : textDecorationThickness; });
+        await page.locator(row).scrollIntoViewIfNeeded();
+        await page.mouse.move(1, 400);
+        expect(await line(), row).toBe("none");
+        await page.locator(row).hover();
+        expect(await line(), row).toBe("2px");
+        await page.mouse.down();
+        expect(await line(), row).toBe("4px");
+        await page.mouse.up();
+      }
+      // The link beside a row is its own.
+      await page.mouse.move(1, 400);
+      await page.locator("#project-pje a[target]").last().hover();
+      await expect(page.locator("#project-pje .row-title").last()).toHaveCSS("text-decoration-line", "none");
+    });
+
+    test("the focus ring crosses no letter of the menu and no arrow of a row", async ({ page }) => {
+      for (const width of [320, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(p.path);
+        await page.keyboard.press("Tab");
+        for (const target of await page.locator("header nav a, #project-wii summary").all()) {
+          await target.focus();
+          const room = await target.evaluate((el) => {
+            const { outlineWidth, outlineOffset } = getComputedStyle(el);
+            const inner = Math.max(0, -parseFloat(outlineOffset));
+            const box = el.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const inside = [...range.getClientRects()].filter(({ width }) => width > 0);
+            return { ring: parseFloat(outlineWidth), clear: Math.min(Math.min(...inside.map(({ left }) => left)) - box.left, box.right - Math.max(...inside.map(({ right }) => right))) - inner };
+          });
+          expect(room.ring, `${await target.innerText()} at ${width}`).toBe(3);
+          expect(room.clear, `${await target.innerText()} at ${width}`).toBeGreaterThanOrEqual(0.9);
+          // Nor is it faded or cut off by the row it is in.
+          const shown = await target.evaluate((el) => { const row = el.closest("ul.section-row"); if (!row || window.innerWidth >= 1024) return true; const [a, b] = [el.getBoundingClientRect(), row.getBoundingClientRect()]; return a.left >= b.left - 0.5 && a.right <= b.right - (window.innerWidth < 640 ? 12 : 0) + 0.5; });
+          expect(shown, `${await target.innerText()} at ${width}`).toBe(true);
+        }
       }
     });
 
@@ -950,7 +1029,7 @@ for (const p of PAGES) {
           const alone = [...document.querySelectorAll<HTMLElement>("#projects h4")].filter((title) => {
             const range = document.createRange();
             range.selectNodeContents(title.querySelector(".whitespace-nowrap")!.firstChild!);
-            return title.offsetParent && Math.abs(range.getBoundingClientRect().bottom - title.querySelector(".whitespace-nowrap > span")!.getBoundingClientRect().bottom) > 12;
+            return title.offsetParent && Math.abs(range.getBoundingClientRect().bottom - title.querySelector(".whitespace-nowrap > span:last-child")!.getBoundingClientRect().bottom) > 12;
           });
           return { long, alone: alone.map((title) => title.textContent) };
         });
