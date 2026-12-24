@@ -24,7 +24,7 @@ export const pt: Content = {
   },
   hero: {
     title: "Faço sistemas lentos ficarem rápidos e crio meus próprios produtos.",
-    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes internacionais. Em uma plataforma de vendas usada em mais de 16 mercados, reduzi uma consulta do painel de 8,8 para 0,3 segundo. Também crio, construo e opero meus próprios produtos do começo ao fim.",
+    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes internacionais. Em uma plataforma de vendas usada em mais de 16\u00a0mercados, reduzi uma consulta do painel de 8,8 para 0,3\u00a0segundo. Também crio, construo e opero meus próprios produtos do começo ao fim.",
     live: "Ver produtos no ar",
     write: "Fale comigo",
     drive: "Dirigir meu buggy",
@@ -58,10 +58,10 @@ export const pt: Content = {
     },
     hint: { title: "Com emoção ou sem emoção?", body: "É o que os bugueiros perguntam por aqui. Não há objetivo: dirija, navegue ou fique parado. Meus projetos estão na areia, do mais antigo ao mais novo." },
     sights: {
-      ship: { sign: "Trabalho internacional", title: "Trabalho internacional", body: "Desde 2023, para a CPP digital, uma consultoria internacional com sede na Holanda: uma plataforma de vendas usada em mais de 16 mercados, artes para 20 clubes e ligas esportivas da Europa e um CRM por trás de 16 sites regionais em 10 idiomas. Os nomes dos clientes ficam com eles." },
+      ship: { sign: "Trabalho internacional", title: "Trabalho internacional", body: "Desde 2023, para a CPP digital, uma consultoria internacional com sede na Holanda: uma plataforma de vendas usada em mais de 16\u00a0mercados, artes para 20 clubes e ligas esportivas da Europa e um CRM por trás de 16 sites regionais em 10 idiomas. Os nomes dos clientes ficam com eles." },
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "O cartão-postal de Ponta Negra. Na vida real ninguém pode subir: está fechado desde 1997 para proteger a duna. Aqui você pode." },
       dubai: { sign: "Dubai", title: "Você encontrou Dubai", body: "Não é aquela. É a plataforma flutuante onde os nadadores de Ponta Negra param para descansar, e é assim que a gente chama." },
-      camp: { title: "Debaixo do cajueiro", body: "Descendo o litoral, em Pirangi, um único cajueiro cobre cerca de 8.500 m². O Guinness o registra como o maior que existe. Este é menor. Fique o quanto quiser." },
+      camp: { title: "Debaixo do cajueiro", body: "Descendo o litoral, em Pirangi, um único cajueiro cobre cerca de 8.500\u00a0m². O Guinness o registra como o maior que existe. Este é menor. Fique o quanto quiser." },
       family: { title: "Angélica e Céu", body: "Minha esposa e nossa cachorrinha. Amo vocês." },
       fort: { sign: "Forte dos Reis Magos", title: "Forte dos Reis Magos", body: "O forte em forma de estrela onde Natal começou. A obra teve início em 6 de janeiro de 1598, Dia de Reis, e daí vem o nome." },
       rocket: { sign: "Barreira do Inferno", title: "Barreira do Inferno", body: "A primeira base de foguetes do Brasil, bem ao lado de Ponta Negra, com lançamentos desde 1965. Afaste-se." },
@@ -88,12 +88,12 @@ export const pt: Content = {
           "Trabalho em inglês todos os dias com equipes internacionais, em uma consultoria com pessoas na Holanda, em Portugal, no Brasil e nas Filipinas, principalmente em sistemas Laravel e Vue dos quais empresas dependem. Os nomes dos clientes ficam com eles, então aqui digo só o que fazem.",
         points: [
           {
-            product: "Plataforma de vendas de uma indústria global, usada em mais de 16 mercados",
+            product: "Plataforma de vendas de uma indústria global, usada em mais de 16\u00a0mercados",
             figures: [
               { value: "8,8 s para 0,3 s", label: "Uma consulta do painel" },
               { value: "81% a 93%", label: "Menos gravações no banco em uma importação noturna, conforme o tamanho da importação da noite" },
             ],
-            title: "Consultas que liam até 2,7 milhões de linhas, corrigidas",
+            title: "Consultas que liam até 2,7\u00a0milhões de linhas, corrigidas",
             body: "Elas varriam tabelas inteiras, e acabei com isso criando índices ou reescrevendo as consultas. Também corrigi uma sincronização noturna que nunca terminava e parei um loop de jobs que ocupava a fila dia e noite.",
           },
           {
@@ -180,7 +180,7 @@ export const pt: Content = {
         name: "Novas Transportadoras",
         year: "2026",
         what: "Uma assinatura mensal de dados para corretores de seguro de carga",
-        body: "Lista as transportadoras novas e as que mudaram de situação no registro. Todo mês processa 14 GB de dados abertos e só publica se as checagens passarem, entre elas a de que nenhum contato privado vazou e a de que o número de linhas não deu um salto em relação ao mês anterior. O pagamento pela Stripe libera links assinados, sem etapa manual.",
+        body: "Lista as transportadoras novas e as que mudaram de situação no registro. Todo mês processa 14\u00a0GB de dados abertos e só publica se as checagens passarem, entre elas a de que nenhum contato privado vazou e a de que o número de linhas não deu um salto em relação ao mês anterior. O pagamento pela Stripe libera links assinados, sem etapa manual.",
         stack: "Next.js, TypeScript, Python, Stripe, Vercel",
         link: { href: LINKS.novas, label: "Visitar o Novas Transportadoras" },
         access: null,

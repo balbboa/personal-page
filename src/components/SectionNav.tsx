@@ -17,7 +17,10 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Links to every section, with the one being read marked. Below lg they sit in a row that scrolls sideways, with Contact beside it. */
+/**
+ * Links to every section, with the one being read marked. Below lg they sit in a row that scrolls sideways, with Contact beside it.
+ * Each link's padding leaves room for the focus ring, which the row would cut off outside it.
+ */
 export function SectionNav({ copy }: { copy: Content["nav"] }) {
   const current = useSyncExternalStore(subscribe, listed, () => "");
   const row = useRef<HTMLUListElement>(null);
@@ -37,13 +40,13 @@ export function SectionNav({ copy }: { copy: Content["nav"] }) {
   const link = (id: (typeof SECTIONS)[number]) => ({
     href: id === "drive" ? "#buggy" : `#${id}`,
     "aria-current": current === id ? ("true" as const) : undefined,
-    className: "flex min-h-11 min-w-11 items-center justify-center font-medium max-sm:text-sm decoration-3 underline-offset-[0.35em] hover:underline focus-visible:-outline-offset-3 aria-[current]:underline",
+    className: "flex min-h-11 min-w-11 items-center justify-center px-1 font-medium sm:px-1.5 max-sm:text-sm decoration-3 underline-offset-[0.35em] hover:underline focus-visible:-outline-offset-3 aria-[current]:underline",
     children: id === "skills" ? <><span className="lg:hidden">{copy.skills}</span><span className="max-lg:hidden">{copy.skillsFull}</span></> : copy[id],
   });
 
   return (
-    <nav aria-label={copy.label} className="flex max-lg:order-last max-lg:-mx-5 max-lg:w-[calc(100%+2.5rem)] sm:max-lg:-mx-8 sm:max-lg:w-[calc(100%+4rem)] lg:gap-x-6">
-      <ul ref={row} className="section-row flex min-w-0 gap-x-2 overflow-x-auto pl-5 pr-3 sm:gap-x-5 sm:pl-8 sm:pr-5 lg:gap-x-6 lg:overflow-visible lg:px-0">
+    <nav aria-label={copy.label} className="flex max-lg:order-last max-lg:-mx-5 max-lg:w-[calc(100%+2.5rem)] sm:max-lg:-mx-8 sm:max-lg:w-[calc(100%+4rem)] lg:-mr-1.5 lg:gap-x-3">
+      <ul ref={row} className="section-row flex min-w-0 overflow-x-auto pl-4 pr-3 sm:gap-x-2 sm:pl-6.5 sm:pr-2 lg:gap-x-3 lg:overflow-visible lg:px-0">
         {SECTIONS.filter((id) => id !== "contact").map((id) => (
           <li key={id}>
             {/* The keyboard gets the whole link in view. A press must not move the row under the finger. */}
@@ -51,7 +54,7 @@ export function SectionNav({ copy }: { copy: Content["nav"] }) {
           </li>
         ))}
       </ul>
-      <div className="max-sm:pl-2 max-lg:pr-5 sm:max-lg:pr-8">
+      <div className="max-lg:pr-4 sm:max-lg:pr-6.5">
         <a {...link("contact")} />
       </div>
     </nav>

@@ -45,7 +45,7 @@ export function ProjectRow({ id, summary, children, className = "" }: { id: stri
 
   return (
     <details className={`group ${className}`}>
-      <summary className="flex cursor-pointer focus-visible:-outline-offset-3 list-none items-center gap-x-4 py-3 sm:gap-x-6 [&::-webkit-details-marker]:hidden">
+      <summary className="-mx-2 flex cursor-pointer px-2 focus-visible:-outline-offset-3 list-none items-center gap-x-4 py-3 sm:gap-x-6 [&::-webkit-details-marker]:hidden">
         {summary}
         <Chevron className="ml-auto" />
       </summary>

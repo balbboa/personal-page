@@ -74,7 +74,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
               width={800}
               height={1004}
               preload
-              sizes="(min-width: 1024px) 400px, (min-width: 768px) 336px, 240px"
+              sizes="(min-width: 1024px) 400px, (min-width: 768px) 272px, 240px"
               className="mx-auto block h-auto w-60 md:w-full md:max-w-[25rem]"
             />
           </div>
@@ -106,7 +106,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                       {role.points.some((point) => point.more) && (
                         <details className="more-results group">
                           <summary className="flex min-h-12 w-fit cursor-pointer list-none items-center gap-x-3 text-lg font-bold [&::-webkit-details-marker]:hidden">
-                            {experience.more}
+                            <span className="row-title">{experience.more}</span>
                             <Chevron />
                           </summary>
                           <Points items={role.points.filter((point) => point.more)} className="mt-7 space-y-9" />
@@ -226,11 +226,11 @@ function Points({ items, className }: { items: Role["points"]; className: string
         <div key={point.title} className={point.figures && "lg:col-span-2"}>
           <p className="text-petrol-soft">{point.product}</p>
           {point.figures && (
-            <dl className="mb-5 mt-3 grid gap-x-12 gap-y-5 sm:grid-cols-2">
+            <dl className="mb-5 mt-3 grid gap-x-12 gap-y-5 lg:grid-cols-2">
               {point.figures.map((figure) => (
                 <div key={figure.label} className="flex flex-col-reverse justify-end">
                   <dt className="mt-1 max-w-[22rem] leading-snug">{figure.label}</dt>
-                  <dd className="text-4xl font-extrabold tracking-tight sm:text-5xl">{figure.value}</dd>
+                  <dd className="whitespace-nowrap text-4xl font-extrabold tracking-tight sm:text-5xl">{figure.value}</dd>
                 </div>
               ))}
             </dl>
@@ -293,9 +293,9 @@ function NameAndYear({ name, year, className }: { name: string; year: string; cl
   const last = words.pop();
   return (
     <>
-      {words.length > 0 && `${words.join(" ")} `}
+      {words.length > 0 && <span className="row-title">{words.join(" ")} </span>}
       <span className="whitespace-nowrap">
-        {last}{" "}
+        <span className="row-title">{last}</span>{" "}
         <span className={`ml-2 font-semibold tracking-normal text-petrol-soft ${className}`}>{year}</span>
       </span>
     </>

@@ -132,6 +132,18 @@ dd {
   text-decoration-thickness: 4px;
 }
 
+/* What opens in place answers like a link: a line under a mouse, and a thicker one while pressed. */
+@media (hover: hover) {
+  summary:hover .row-title {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.2em;
+  }
+}
+summary:active .row-title {
+  text-decoration: underline 4px;
+  text-underline-offset: 0.2em;
+}
+
 @media (width >= 64rem) {
   html {
     --header: 4rem;
@@ -190,7 +202,7 @@ main :is([id], a, button, summary) {
 }
 @media (width >= 48rem) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(21rem, 52svh));
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(17rem, 52svh));
   }
   .hero-words {
     padding-block: clamp(1rem, 4svh, 3.5rem);
@@ -210,6 +222,16 @@ main :is([id], a, button, summary) {
   }
 }
 
+/* The gutter and width of the page's column, for what lines up with it from outside. */
+.start-spot {
+  --gutter: 1.25rem;
+}
+@media (width >= 40rem) {
+  .start-spot {
+    --gutter: 2rem;
+  }
+}
+
 /* Where the start button leaves the buggy in the still picture free: the sky on a phone, and the open sand beside it on wide screens. */
 .start-spot {
   justify-content: flex-start;
@@ -219,7 +241,7 @@ main :is([id], a, button, summary) {
   .start-spot {
     align-items: flex-start;
     justify-content: flex-end;
-    padding-inline-start: 9vw;
+    padding-inline-start: max(var(--gutter), 50% - 34rem);
     padding-bottom: min(9rem, 20svh);
   }
 }
