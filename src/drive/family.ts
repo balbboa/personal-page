@@ -71,7 +71,7 @@ function limb(parent: Group, material: Material, from: Point, to: Point, radius:
 }
 
 /** One mesh for everything in a group, its colours kept per vertex, so that each moving part is a single draw call. */
-function fuse(source: Group) {
+export function fuse(source: Group) {
   const geometries = bake(source).children.map((child) => {
     const { geometry, material } = child as Mesh<BufferGeometry, MeshLambertMaterial>;
     const { r, g, b } = new Color(material.color);
@@ -170,7 +170,7 @@ function buildCeu() {
   put(parts, new SphereGeometry(0.21, 14, 10).scale(0.95, 1.05, 1), coat, 0, 0.44, 0.42);
   put(parts, new SphereGeometry(0.13, 12, 8).scale(1.1, 0.9, 0.6), tan, 0, 0.38, 0.59);
   limb(parts, coat, [0, 0.5, 0.5], [0, 0.72, 0.7], 0.115);
-  put(parts, new TorusGeometry(0.128, 0.022, 6, 16).rotateX(Math.PI / 2 - 0.75), paint(COLORS.lagoon), 0, 0.61, 0.6);
+  put(parts, new TorusGeometry(0.128, 0.022, 6, 16).rotateX(Math.PI / 2 - 0.75), paint(COLORS.sun), 0, 0.61, 0.6);
   put(parts, new SphereGeometry(0.15, 14, 10).scale(0.92, 0.95, 1.1), coat, 0, 0.8, 0.77);
   put(parts, new CylinderGeometry(0.05, 0.1, 0.32, 12).rotateX(Math.PI / 2), tan, 0, 0.755, 0.98);
   put(parts, new CylinderGeometry(0.035, 0.08, 0.32, 10).rotateX(Math.PI / 2), coat, 0, 0.79, 0.985);

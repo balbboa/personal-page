@@ -63,9 +63,7 @@ export const en: Content = {
       camp: { title: "Under the cashew tree", body: "Down the coast, in Pirangi, one cashew tree covers about 8,500 m². Guinness lists it as the largest there is. This one is smaller. Stay as long as you like." },
       family: { title: "Angélica and Céu", body: "My wife and our dog. I love them both." },
       fort: { sign: "Forte dos Reis Magos", title: "Forte dos Reis Magos", body: "The star-shaped fort where Natal began. Work on it started on 6 January 1598, Three Kings’ Day, which is where the name comes from." },
-      dromedary: { sign: "Retired", title: "A retired dromedary", body: "Dromedaries used to carry visitors over the dunes of Genipabu, up the coast. The rides ended. This one is doing nothing now, and doing it well." },
       rocket: { sign: "Barreira do Inferno", title: "Barreira do Inferno", body: "“Hell’s Barrier”: Brazil’s first rocket base, right beside Ponta Negra, launching since 1965. Step back." },
-      mural: { title: "Gente antes do lucro", body: "People before profit. Somebody painted it on a wall in the village." },
     },
     bottle: "A message in a bottle",
     bottles: [

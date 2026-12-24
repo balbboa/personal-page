@@ -18,7 +18,7 @@ export const laneX = (z: number) => shoreX(z) + 29;
 export const PROJECT_IDS = ["aferium", "novas", "devkit", "p7s", "tickets", "gridelo", "probatum", "rota", "pje", "sculptor", "wii", "myo"] as const;
 export type ProjectId = (typeof PROJECT_IDS)[number];
 /** Places in and around the bay. Only the hill and the ship are announced; the rest are there to be stumbled upon. */
-export type SightId = "morro" | "ship" | "dubai" | "camp" | "fort" | "dromedary" | "rocket" | "mural" | "family";
+export type SightId = "morro" | "ship" | "dubai" | "camp" | "fort" | "rocket" | "family";
 export const BOTTLES = 6;
 export type BottleId = `bottle-${number}`;
 
@@ -54,8 +54,6 @@ export const PLACES: readonly Place[] = [
   { id: "family", x: 25, z: -151.6, solid: 1.7, near: 6.4 },
   { id: "rocket", x: 62, z: -168, solid: 4.6, near: 18 },
   { id: "fort", x: -88, z: 90, solid: 12.5, near: 25 },
-  { id: "dromedary", x: 28, z: 106, solid: 2, near: 12 },
-  { id: "mural", x: 46, z: 24, solid: 0, near: 14 },
   ...[[-20, 40], [-112, 32], [21, -99], [-8, -178], [48, 72], [-30, 134]].map(([x, z], i) => ({ id: `bottle-${i}` as const, x, z, solid: 0, near: 6 })),
   ...PROJECT_IDS.map((id, i) => {
     const z = -42 + i * 12.6;

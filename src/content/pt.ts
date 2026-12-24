@@ -63,9 +63,7 @@ export const pt: Content = {
       camp: { title: "Debaixo do cajueiro", body: "Descendo o litoral, em Pirangi, um único cajueiro cobre cerca de 8.500 m². O Guinness o registra como o maior que existe. Este é menor. Fique o quanto quiser." },
       family: { title: "Angélica e Céu", body: "Minha esposa e nossa cachorrinha. Amo vocês." },
       fort: { sign: "Forte dos Reis Magos", title: "Forte dos Reis Magos", body: "O forte em forma de estrela onde Natal começou. A obra teve início em 6 de janeiro de 1598, Dia de Reis, e daí vem o nome." },
-      dromedary: { sign: "Aposentado", title: "Um dromedário aposentado", body: "Dromedários levavam visitantes pelas dunas de Genipabu, no litoral norte. Os passeios acabaram. Este agora não faz nada, e faz muito bem." },
       rocket: { sign: "Barreira do Inferno", title: "Barreira do Inferno", body: "A primeira base de foguetes do Brasil, bem ao lado de Ponta Negra, com lançamentos desde 1965. Afaste-se." },
-      mural: { title: "Gente antes do lucro", body: "Alguém pintou isso em um muro da vila." },
     },
     bottle: "Mensagem na garrafa",
     bottles: [

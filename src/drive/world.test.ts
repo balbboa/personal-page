@@ -1,9 +1,10 @@
-import { Frustum, InstancedMesh, Matrix4, Mesh, Sprite, Vector3 } from "three";
+import { Frustum, InstancedMesh, type Material, Matrix4, Mesh, Sprite, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { groundHeight, isProject, laneX, placeNear, placeOf, PLACES, shoreX, START, WATER, WORLD, type PlaceId } from "./terrain";
 import { buildScenery } from "./scenery";
 import { en } from "@/content/en";
 import { pt } from "@/content/pt";
+import { buildDolphins } from "./dolphins";
 import { buildFamily } from "./family";
 import { createWorld, type WorldOptions } from "./world";
 
@@ -319,6 +320,150 @@ describe("driving", () => {
       expect(evenings[0]).toBeGreaterThan(0.4);
       expect(evenings[1]).toBeCloseTo(evenings[0], 1);
     });
+  });
+
+  describe("dolphins, off the beach behind the hill", () => {
+    const sea = () => WATER;
+    const beach = { x: -20, z: -156 };
+
+    it("leap in turn over deep water, clear of the land and the edge of the world", () => {
+      const { pod, swim } = buildDolphins();
+      const leaps: number[] = [];
+      let [most, splashes] = [0, 0];
+      for (let time = 0; time < 240; time += 1 / 60) {
+        const before = pod.map(({ position }) => position.clone());
+        swim(time, beach, false, sea, () => splashes++);
+        most = Math.max(most, pod.filter(({ position }) => position.y > WATER + 0.5).length);
+        pod.forEach(({ position, visible }, i) => {
+          expect(groundHeight(position.x, position.z)).toBeLessThan(Math.min(WATER - 3, position.y - 0.4));
+          expect(Math.hypot(position.x - WORLD.x, position.z - WORLD.z)).toBeLessThan(WORLD.radius - 30);
+          if (time > 0) expect(position.distanceTo(before[i]), "no jumps").toBeLessThan(0.4);
+          if (position.y > WATER) expect(visible).toBe(true);
+          if (before[i].y > WATER + 2 || position.y <= WATER + 2) return;
+          leaps.push(time);
+        });
+      }
+      expect(leaps.length).toBeGreaterThan(100);
+      expect(Math.max(...leaps.slice(1).map((time, i) => time - leaps[i]))).toBeLessThan(6);
+      expect(most).toBeGreaterThan(1);
+      expect(splashes).toBeGreaterThan(2 * leaps.length - 4);
+    });
+
+    it("never swim into each other, and come and go wholly under water", () => {
+      const { pod, swim } = buildDolphins();
+      const shape = pod[0].geometry.getAttribute("position");
+      const points = Array.from({ length: shape.count }, (_, i) => new Vector3().fromBufferAttribute(shape, i));
+      const top = (dolphin: Mesh) => Math.max(...points.map((point) => dolphin.localToWorld(point.clone()).y));
+      /** The middle line of a dolphin, whose body is less than 0.6 wide on each side. */
+      const spine = (dolphin: Mesh) => [-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.7].map((z) => dolphin.localToWorld(new Vector3(0, 0, z)));
+      for (let time = 0; time < 300; time += 1 / 30) {
+        const before = pod.map(({ visible }) => visible);
+        swim(time, beach, false, sea, () => {});
+        pod.forEach((dolphin, i) => {
+          dolphin.updateMatrixWorld(true);
+          if (time > 0 && dolphin.visible !== before[i]) expect(top(dolphin)).toBeLessThan(WATER);
+        });
+        for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) {
+          if (pod[a].position.distanceTo(pod[b].position) > 6) continue;
+          expect(Math.min(...spine(pod[a]).flatMap((p) => spine(pod[b]).map((q) => p.distanceTo(q)))), `at ${time} s`).toBeGreaterThan(1.2);
+        }
+      }
+    });
+
+    it("go in and out of the water nose first", () => {
+      const { pod: [dolphin], swim } = buildDolphins();
+      let [rising, falling] = [0, 0];
+      for (let time = 0; time < 30; time += 1 / 60) {
+        const before = dolphin.position.y;
+        swim(time, beach, false, sea, () => {});
+        const nose = new Vector3(0, 0, 1).applyQuaternion(dolphin.quaternion).y;
+        if (Math.abs(dolphin.position.y - WATER) > 0.4 || !dolphin.visible) continue;
+        if (dolphin.position.y > before) rising = Math.max(rising, nose);
+        else falling = Math.min(falling, nose);
+      }
+      expect(rising).toBeGreaterThan(0.5);
+      expect(falling).toBeLessThan(-0.5);
+    });
+
+    it.each([["leaping", false], ["at rest", true]])("never touch a boat that chases them, %s", (_, calm) => {
+      const { world, goTo } = drive({ calm });
+      goTo(-70, 60, 14, () => world.where().x < -62);
+      goTo(-150, -60, 25, () => world.where().z < -50);
+      expect(goTo(-75, -150, 40, () => Math.hypot(world.where().x + 75, world.where().z + 150) < 8)).toBe(true);
+      const pod = world.scene.getObjectsByProperty("name", "dolphin");
+      expect(pod).toHaveLength(3);
+      let closest = Infinity;
+      for (let i = 0; i < 60; i++) {
+        const { x, z } = pod[i % 3].position;
+        goTo(x, z, 2, () => {
+          const at = world.where();
+          for (const { position, visible } of pod) {
+            const distance = Math.hypot(position.x - at.x, position.z - at.z);
+            closest = Math.min(closest, distance);
+            if (distance < 6) expect(visible, `seen ${distance} m away`).toBe(false);
+          }
+          return false;
+        });
+      }
+      expect(closest).toBeLessThan(6);
+    });
+
+    it("rest at the surface with reduced motion", () => {
+      const { pod, swim } = buildDolphins();
+      let splashes = 0;
+      swim(0, beach, true, sea, () => splashes++);
+      const places = pod.map(({ position }) => position.clone());
+      for (let time = 0; time < 20; time += 0.1) {
+        swim(time, beach, true, sea, () => splashes++);
+        pod.forEach(({ position, visible, rotation }, i) => {
+          expect(visible).toBe(true);
+          expect(position.distanceTo(places[i])).toBe(0);
+          expect(position.y).toBeCloseTo(WATER, 0);
+          expect(rotation.x).toBeCloseTo(0);
+        });
+      }
+      expect(splashes).toBe(0);
+    });
+
+    it("carry on through a pause and starting over, and give their memory back", () => {
+      const { world } = drive();
+      const pod = world.scene.getObjectsByProperty("name", "dolphin") as Mesh[];
+      const still = { throttle: 0, steer: 0 };
+      for (let i = 0; i < 400; i++) world.step(1 / 60, still);
+      const places = () => pod.map(({ position }) => position.clone());
+      const paused = places();
+      world.step(0, still);
+      pod.forEach(({ position }, i) => expect(position.distanceTo(paused[i])).toBe(0));
+      world.reset();
+      world.step(1 / 60, still);
+      pod.forEach(({ position }, i) => {
+        expect(position.distanceTo(paused[i])).toBeGreaterThan(0);
+        expect(position.distanceTo(paused[i])).toBeLessThan(0.4);
+      });
+      let freed = 0;
+      for (const { geometry, material } of pod) for (const one of [geometry, material as Material]) (one as Material).addEventListener("dispose", () => freed++);
+      world.dispose();
+      expect(freed).toBeGreaterThanOrEqual(6);
+    });
+
+    it("cost nothing to draw from the other side of the hill", () => {
+      const { world } = drive();
+      for (let i = 0; i < 600; i++) world.step(1 / 60, { throttle: 0, steer: 0 });
+      expect(world.scene.getObjectsByProperty("name", "dolphin").every(({ visible }) => !visible)).toBe(true);
+    });
+  });
+
+  it("plants no palm where the mural and the dromedary stood, so that the others stay where they were", () => {
+    const palms = buildScenery().solids.filter(({ radius }) => radius === 0.3);
+    expect(palms).toHaveLength(78);
+    for (const [x, z, room] of [[46, 24, 9], [28, 106, 11]]) expect(Math.min(...palms.map((palm) => Math.hypot(palm.x - x, palm.z - z)))).toBeGreaterThan(room);
+  });
+
+  it("leaves nothing in the way where the mural and the dromedary stood", () => {
+    for (const [x, z] of [[46, 24], [28, 106]]) {
+      const { world, goTo } = drive();
+      expect(goTo(x, z, 25, () => Math.hypot(world.where().x - x, world.where().z - z) < 1.5), `reaches ${x}, ${z}`).toBe(true);
+    }
   });
 
   it("looks all the way round without moving the buggy, and back to the road once driving", () => {
