@@ -27,7 +27,7 @@ export function CopyEmail({ copy }: { copy: Content["contact"] }) {
   }
 
   return (
-    <p className={`mt-3 flex flex-wrap items-center gap-x-4 ${able ? "" : "invisible"}`}>
+    <p data-copy className={`mt-3 flex flex-wrap items-center gap-x-4 ${able ? "" : "invisible"}`}>
       <button type="button" onClick={copyAddress} className="min-h-11 cursor-pointer rounded-full light-pill px-5 font-bold">
         {copy.copy}
       </button>

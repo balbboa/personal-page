@@ -7,8 +7,10 @@ export function reveal(hash: string) {
   const entry = document.getElementById(hash.slice(1));
   const row = entry?.querySelector<HTMLDetailsElement>(":scope > details");
   if (row) row.open = true;
+  // On wide screens some entries show in full, and their row is out of sight.
+  const summary = row?.offsetParent ? row.querySelector("summary") : null;
   // After the browser has followed the link, which moves the focus by itself.
-  setTimeout(() => (row?.querySelector("summary") ?? entry)?.focus({ preventScroll: true }));
+  setTimeout(() => (summary ?? entry)?.focus({ preventScroll: true }));
 }
 
 /** Points down while its row is closed. The row is the `group`. */
@@ -20,8 +22,20 @@ export function Chevron({ className = "" }: { className?: string }) {
   );
 }
 
-/** An older project in one line, which opens to the rest of its text. */
-export function ProjectRow({ id, summary, children }: { id: string; summary: ReactNode; children: ReactNode }) {
+/** Marks links that open in a new tab, and says so. */
+export function NewTab({ label }: { label: string }) {
+  return (
+    <>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-1.5 inline size-[0.8em] shrink-0 fill-none stroke-current stroke-[3]">
+        <path d="M7 17 17 7M8 7h9v9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="sr-only"> ({label})</span>
+    </>
+  );
+}
+
+/** A project in one line, which opens to the rest of its text. */
+export function ProjectRow({ id, summary, children, className = "" }: { id: string; summary: ReactNode; children: ReactNode; className?: string }) {
   useEffect(() => {
     const follow = () => window.location.hash === `#${id}` && reveal(window.location.hash);
     follow();
@@ -30,7 +44,7 @@ export function ProjectRow({ id, summary, children }: { id: string; summary: Rea
   }, [id]);
 
   return (
-    <details className="group">
+    <details className={`group ${className}`}>
       <summary className="flex cursor-pointer focus-visible:-outline-offset-3 list-none items-center gap-x-4 py-3 sm:gap-x-6 [&::-webkit-details-marker]:hidden">
         {summary}
         <Chevron className="ml-auto" />

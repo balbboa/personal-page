@@ -13,7 +13,7 @@ export interface Role {
   link?: { href: string; label: string };
   summary: string;
   /** Each point names the product, leads with the result, and then says what Arthur did. */
-  points: readonly { product: string; title: string; body: string; /** Waits for a tap on small screens. */ more?: true }[];
+  points: readonly { product: string; /** Shown large, above the rest. */ figures?: readonly { value: string; label: string }[]; title: string; body: string; /** Waits for a tap on small screens. */ more?: true }[];
 }
 
 export interface Project {
@@ -40,8 +40,8 @@ export interface Project {
 /** Every language implements this in full: a missing key fails the typecheck. */
 export interface Content {
   meta: { title: string; description: string; jobTitle: string; ogAlt: string };
-  nav: { skip: string; label: string; drive: string; experience: string; projects: string; method: string; skills: string; contact: string; language: string; current: string; switchTo: string };
-  hero: { title: string; body: string; away: string; live: string; write: string; drive: string; portraitAlt: string };
+  nav: { skip: string; label: string; drive: string; experience: string; projects: string; skills: string; /** The same, where there is room. */ skillsFull: string; contact: string; language: string; current: string; switchTo: string };
+  hero: { title: string; body: string; open: string; live: string; write: string; drive: string; portraitAlt: string };
   drive: {
     title: string;
     body: string;
@@ -68,8 +68,10 @@ export interface Content {
     newTab: string;
     /** Leads from a card in the scene to the same thing on the page. */
     read: string;
-    /** How to drive, for each kind of input. */
-    help: { touch: string; keys: string };
+    /** Leads from there back to the scene. */
+    back: string;
+    /** How to drive, for each kind of input, and how to stop, which is said only while driving. */
+    help: { touch: string; keys: string; stop: { touch: string; keys: string } };
     hint: Card;
     /** The hill, the ship and the easter eggs, which nothing else on the page mentions. */
     sights: Record<SightId, Card & { sign?: string }>;
@@ -84,5 +86,5 @@ export interface Content {
   method: { title: string; body: string; steps: readonly { title: string; body: string }[] };
   skills: { title: string; groups: readonly { name: string; items: string }[] };
   education: { title: string; items: readonly { name: string; detail: string }[]; languagesTitle: string; languages: readonly { name: string; detail: string }[] };
-  contact: { title: string; body: string; github: string; linkedin: string; copy: string; copied: string; copyFailed: string };
+  contact: { title: string; body: string; personal: string; github: string; linkedin: string; copy: string; copied: string; copyFailed: string };
 }

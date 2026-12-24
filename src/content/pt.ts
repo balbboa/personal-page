@@ -15,8 +15,8 @@ export const pt: Content = {
     drive: "Buggy",
     experience: "Experiência",
     projects: "Projetos",
-    method: "Método",
     skills: "Habilidades",
+    skillsFull: "Habilidades e formação",
     contact: "Contato",
     language: "Idioma",
     current: "Português",
@@ -24,8 +24,8 @@ export const pt: Content = {
   },
   hero: {
     title: "Faço sistemas lentos ficarem rápidos e crio meus próprios produtos.",
-    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes holandesas e internacionais em sistemas usados em mais de 16 mercados. Em um deles, reduzi entre 81% e 93% as gravações de uma importação noturna no banco. Também crio, construo e opero meus próprios produtos do começo ao fim.",
-    away: "Fora do trabalho: música experimental, arte, filosofia e assuntos que me levam longe.",
+    body: "Sou Arthur Balboa, engenheiro de software em Natal. Trabalho com equipes holandesas e internacionais. Em uma plataforma de vendas usada em mais de 16 mercados, reduzi uma consulta do painel de 8,8 para 0,3 segundo. Também crio, construo e opero meus próprios produtos do começo ao fim.",
+    open: "Aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato.",
     live: "Ver produtos no ar",
     write: "Fale comigo",
     drive: "Dirigir meu buggy",
@@ -51,11 +51,13 @@ export const pt: Content = {
     looking: { touch: "Arraste para olhar em volta. Para voltar a segurar e dirigir, aperte “Olhar”.", keys: "Arraste para olhar em volta, ou use Q e E. Para voltar a segurar e dirigir, aperte “Olhar”." },
     newTab: "abre em nova aba",
     read: "Leia mais abaixo",
+    back: "Voltar ao passeio",
     help: {
-      touch: "Segure a cena para dirigir: à esquerda ou à direita do meio, vira. Segure perto da borda de baixo para dar ré. O botão Parar fica no alto, à esquerda.",
-      keys: "Dirija com as setas ou WASD, ou segure o botão do mouse na cena: à esquerda ou à direita do meio, vira; perto da borda de baixo, dá ré. Q e E para olhar em volta. Esc para parar.",
+      touch: "Segure a cena para dirigir: à esquerda ou à direita do meio, vira. Segure perto da borda de baixo para dar ré.",
+      keys: "Dirija com as setas ou WASD, ou segure o botão do mouse na cena: à esquerda ou à direita do meio, vira; perto da borda de baixo, dá ré. Q e E para olhar em volta.",
+      stop: { touch: "O botão Parar fica no alto, à esquerda.", keys: "Esc para parar." },
     },
-    hint: { title: "Com emoção ou sem emoção?", body: "É o que os bugueiros perguntam por aqui. Não há objetivo: dirija, navegue ou só fique parado um pouco." },
+    hint: { title: "Com emoção ou sem emoção?", body: "É o que os bugueiros perguntam por aqui. Não há objetivo: dirija, navegue ou fique parado. Meus projetos estão na areia, do mais antigo ao mais novo." },
     sights: {
       ship: { sign: "Trabalho internacional", title: "Trabalho internacional", body: "Desde 2023, para uma consultoria holandesa: uma plataforma de vendas usada em mais de 16 mercados, artes para 20 clubes e ligas esportivas da Europa e um CRM por trás de 16 sites regionais em 10 idiomas. Os nomes dos clientes ficam com eles." },
       morro: { sign: "Morro do Careca", title: "Morro do Careca", body: "O cartão-postal de Ponta Negra. Na vida real ninguém pode subir: está fechado desde 1997 para proteger a duna. Aqui você pode." },
@@ -87,9 +89,13 @@ export const pt: Content = {
           "Trabalho em inglês todos os dias com equipes holandesas e internacionais, principalmente em sistemas Laravel e Vue dos quais empresas dependem. Os nomes dos clientes ficam com eles, então aqui digo só o que fazem.",
         points: [
           {
-            product: "Plataforma de vendas de uma indústria global",
+            product: "Plataforma de vendas de uma indústria global, usada em mais de 16 mercados",
+            figures: [
+              { value: "8,8 s para 0,3 s", label: "Uma consulta do painel" },
+              { value: "81% a 93%", label: "Menos gravações no banco em uma importação noturna, conforme o tamanho da importação da noite" },
+            ],
             title: "Consultas que liam até 2,7 milhões de linhas, corrigidas",
-            body: "Elas varriam tabelas inteiras, e acabei com isso criando índices ou reescrevendo as consultas. Também reduzi entre 81% e 93% as gravações de uma importação noturna no banco, corrigi uma sincronização noturna que nunca terminava e parei um loop de jobs que ocupava a fila dia e noite.",
+            body: "Elas varriam tabelas inteiras, e acabei com isso criando índices ou reescrevendo as consultas. Também corrigi uma sincronização noturna que nunca terminava e parei um loop de jobs que ocupava a fila dia e noite.",
           },
           {
             product: "Framework para novos produtos",
@@ -154,7 +160,7 @@ export const pt: Content = {
   },
   projects: {
     title: "Projetos",
-    more: "Mais projetos, do mais novo ao mais antigo",
+    more: "Mais projetos",
     early: "Ainda no começo",
     foreign: "em inglês",
     older: "De 2017 a 2022",
@@ -308,7 +314,7 @@ export const pt: Content = {
     ],
   },
   skills: {
-    title: "Habilidades",
+    title: "Habilidades e formação",
     groups: [
       { name: "Backend", items: "PHP e Laravel, Python e FastAPI, Node.js, APIs REST, filas, sistemas multi-tenant" },
       { name: "Dados", items: "MySQL, PostgreSQL, Redis, Prisma, otimização de consultas" },
@@ -335,6 +341,7 @@ export const pt: Content = {
   contact: {
     title: "Vamos conversar",
     body: "Estou aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato. Dúvidas sobre algo daqui ou ideias sobre um sistema lento também são bem-vindas. E-\u2060mail é o melhor caminho.",
+    personal: "Fora do trabalho, estou em Natal com minha esposa e nossa cachorrinha, sempre perto do mar.",
     github: "GitHub",
     linkedin: "LinkedIn",
     copy: "Copiar endereço",
