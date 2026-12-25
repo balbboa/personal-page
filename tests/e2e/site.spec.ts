@@ -823,7 +823,7 @@ for (const p of PAGES) {
       });
     }
 
-    for (const id of ["project-gridelo", "project-wii", "role-2021"]) {
+    for (const id of ["project-gridelo", "role-2021"]) {
       test(`the language switch keeps the place at ${id}`, async ({ page }) => {
         await page.goto(p.path);
         await page.locator(`#${id}`).evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * 0.35));
@@ -831,7 +831,6 @@ for (const p of PAGES) {
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(new RegExp(`${p.other}#${id}$`));
         await expect(page.locator(`#${id} :is(h3, h4)`).first()).toBeInViewport();
-        if (id === "project-wii") await expect(page.locator(`#${id} details`)).toHaveAttribute("open");
       });
     }
 
@@ -840,6 +839,9 @@ for (const p of PAGES) {
         await page.goto("about:blank");
         await page.goto(`${p.path}#${id}`);
         await expect(page.locator(`#${id}`)).toBeInViewport();
+        // The page moves the focus to the row once it has opened it.
+        const row = page.locator(`#${id} > details:visible > summary`);
+        if (await row.count()) await expect(row).toBeFocused();
         await page.locator("header a[hreflang]").focus();
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(new RegExp(`${p.other}#${id}$`));
@@ -969,10 +971,221 @@ for (const p of PAGES) {
           expect(room.ring, `${await target.innerText()} at ${width}`).toBe(3);
           expect(room.clear, `${await target.innerText()} at ${width}`).toBeGreaterThanOrEqual(0.9);
           // Nor is it faded or cut off by the row it is in.
-          const shown = await target.evaluate((el) => { const row = el.closest("ul.section-row"); if (!row || window.innerWidth >= 1024) return true; const [a, b] = [el.getBoundingClientRect(), row.getBoundingClientRect()]; return a.left >= b.left - 0.5 && a.right <= b.right - (window.innerWidth < 640 ? 12 : 0) + 0.5; });
+          const shown = await target.evaluate((el) => { const row = el.closest("ul.section-row"); if (!row || window.innerWidth >= 1024) return true; const [a, b] = [el.getBoundingClientRect(), row.getBoundingClientRect()]; return a.left >= b.left - 0.5 && a.right <= b.right - (window.innerWidth < 640 ? parseFloat(getComputedStyle(row).paddingRight) : 0) + 0.5; });
           expect(shown, `${await target.innerText()} at ${width}`).toBe(true);
         }
       }
+    });
+
+    test("what I built for PJe Mobile 2 is one press away from it", async ({ page }) => {
+      await page.goto(`${p.path}#project-pje`);
+      await page.getByRole("link", { name: p.content.projects.items.find(({ id }) => id === "pje")!.see!.label }).click();
+      await expect(page).toHaveURL(/#role-2021$/);
+      await expect(page.locator("#role-2021 h3")).toBeInViewport();
+      expect(await page.locator("#role-2021").evaluate((el) => Math.abs(el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom))).toBeLessThan(4);
+    });
+
+    test("enlarged text never runs off a phone", async ({ page }) => {
+      const session = await page.context().newCDPSession(page);
+      for (const [width, size] of [[390, 32], [320, 24], [360, 20]]) {
+        await page.setViewportSize({ width, height: 800 });
+        await session.send("Page.setFontSizes", { fontSizes: { standard: size } });
+        for (const path of [p.path, "/nope"]) {
+          await page.goto(path);
+          await page.evaluate(() => document.querySelectorAll("details").forEach((row) => (row.open = true)));
+          const cut = await page.evaluate((width) => {
+            const found: string[] = [];
+            const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+              const el = texts.currentNode.parentElement!;
+              if (!texts.currentNode.textContent!.trim() || !el.checkVisibility() || el.closest(".section-row, .sr-only, script, style")) continue;
+              const range = document.createRange();
+              range.selectNodeContents(texts.currentNode);
+              if ([...range.getClientRects()].some(({ left, right }) => left < -0.5 || right > width + 0.5)) found.push(texts.currentNode.textContent!);
+            }
+            return { found, sideways: document.documentElement.scrollWidth - width };
+          }, width);
+          // Section titles keep their words whole.
+          const split = await page.locator("main :is(h1, h2)").evaluateAll((all) => all.flatMap((el) => {
+            const text = el.firstChild as Text;
+            return [...text.data.matchAll(/\S+/g)].filter(({ 0: word, index }) => {
+              const range = document.createRange();
+              range.setStart(text, index);
+              range.setEnd(text, index + word.length);
+              return range.getClientRects().length > 1;
+            }).map(([word]) => word);
+          }));
+          expect(split, `${path}, text of ${size} at ${width}`).toEqual([]);
+          expect(cut, `${path}, text of ${size} at ${width}`).toEqual({ found: [], sideways: 0 });
+        }
+      }
+    });
+
+    test("on phones the way to the first job is short, and the scene grows once it is driven", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(p.path);
+      const { body, bodyMore } = p.content.drive;
+      await expect(page.getByText(bodyMore)).toBeHidden();
+      await expect(page.getByText(body)).toBeVisible();
+      expect(await page.locator("#experience").evaluate((el) => el.getBoundingClientRect().top + window.scrollY)).toBeLessThan(1900);
+      const idle = (await stage(page).boundingBox())!.height;
+      await startDriving(page, p.start);
+      expect((await stage(page).boundingBox())!.height).toBeGreaterThan(idle + 100);
+      for (const button of await stage(page).getByRole("button").all()) await expect(button).toBeInViewport({ ratio: 1 });
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await expect(page.getByText(bodyMore)).toBeVisible();
+    });
+
+    test("the language switch keeps the closed row under the header, still closed", async ({ page }) => {
+      for (const id of ["project-rota", "project-pje", "project-wii", "project-tickets"]) {
+        await page.goto("about:blank");
+        await page.goto(p.path);
+        await page.locator(`#${id}`).evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom));
+        await page.locator("header a[hreflang]").focus();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new RegExp(`${p.other}#${id}$`));
+        await expect(page.locator(`#${id} summary`)).toBeFocused();
+        await expect(page.locator("#projects details[open]")).toHaveCount(0);
+        // Any other way there opens it.
+        await page.goto("about:blank");
+        await page.goto(`${p.other}#${id}`);
+        await expect(page.locator(`#${id} details`)).toHaveAttribute("open");
+      }
+    });
+
+    test("the language switch keeps an open row that started above, and the row on a low window", async ({ page }) => {
+      const goes = () => page.locator("header a[hreflang]").evaluate((el: HTMLAnchorElement) => {
+        el.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        el.click();
+        return el.getAttribute("href");
+      });
+      const bring = (id: string, to: number) => page.locator(`#${id}`).evaluate((el, top) => window.scrollBy(0, el.getBoundingClientRect().top - top), to);
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const [id, top] of [["project-wii", 49], ["project-rota", 14]] as const) {
+        await page.goto("about:blank");
+        await page.goto(p.path);
+        await page.locator(`#${id} summary`).click();
+        await bring(id, top);
+        expect(await goes()).toBe(`${p.other}#${id}`);
+      }
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.goto("about:blank");
+      await page.goto(p.path);
+      for (const id of ["project-pje", "project-gridelo", "role-2021"]) {
+        await bring(id, 20);
+        expect(await goes(), `${id} on a low window`).toBe(`${p.other}#${id}`);
+      }
+    });
+
+    test("the language switch keeps every project and job under the header, at every size", async ({ page }) => {
+      for (const size of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }, { width: 2560, height: 1440 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        await page.goto("about:blank");
+        await page.goto(p.path);
+        const lost = await page.evaluate(() => {
+          const link = document.querySelector<HTMLAnchorElement>("header a[hreflang]")!;
+          link.addEventListener("click", (event) => event.preventDefault());
+          return [...document.querySelectorAll('main :is([id^="project-"], [id^="role-"])')].flatMap(({ id }) => {
+            window.location.hash = id;
+            link.click();
+            return link.hash === `#${id}` ? [] : [`${id} went to ${link.hash}`];
+          });
+        });
+        expect(lost, `at ${size.width}`).toEqual([]);
+      }
+    });
+
+    test("back in the first language, the row opened since counts, not the closed one in the address", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(p.path);
+      await page.locator("#project-rota").evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom));
+      await page.locator("header a[hreflang]").focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${p.other}#project-rota$`));
+      await expect(page.locator("#project-rota summary")).toBeFocused();
+      await page.locator("#project-pje summary").click();
+      await page.locator("header a[hreflang]").focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${p.path}#project-pje$`));
+      await expect(page.locator("#project-pje details")).toHaveAttribute("open");
+    });
+
+    test("enlarged words over the stopped scene can all be reached", async ({ page }) => {
+      test.slow();
+      const session = await page.context().newCDPSession(page);
+      await session.send("Page.setFontSizes", { fontSizes: { standard: 24 } });
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(p.path);
+      await startDriving(page, p.start);
+      await page.getByRole("button", { name: p.content.drive.stop, exact: true }).click();
+      const help = page.locator("#drive-help");
+      await help.evaluate((el) => (el.parentElement!.scrollTop = 0));
+      expect(await help.evaluate((el) => el.getBoundingClientRect().top - el.closest("[data-drive]")!.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+    });
+
+    test("opening the other language in a new tab leaves nothing behind in this one", async ({ page }) => {
+      await page.goto(p.path);
+      await page.locator("#project-rota").evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom));
+      // Kept on this page either way: only what the press leaves behind matters here.
+      const press = (ctrlKey: boolean) => page.locator("header a[hreflang]").evaluate((el, held) => {
+        window.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        el.dispatchEvent(new MouseEvent("click", { ctrlKey: held, bubbles: true, cancelable: true }));
+        return sessionStorage.length;
+      }, ctrlKey);
+      expect(await press(true)).toBe(0);
+      expect(await press(false)).toBe(1);
+    });
+
+    test("the language switch works without storage", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.addInitScript(() => Object.defineProperty(window, "sessionStorage", { get: () => { throw new DOMException("denied", "SecurityError"); } }));
+      await page.goto(p.path);
+      await page.locator("#project-rota").evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - document.querySelector("header")!.getBoundingClientRect().bottom));
+      await page.locator("header a[hreflang]").focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${p.other}#project-rota$`));
+      await expect(page.locator("#project-rota details")).toHaveAttribute("open");
+      expect(errors).toEqual([]);
+    });
+
+    test("skills start with the current job, beside the education", async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(p.path);
+      const { skills, education } = p.content;
+      const part = page.locator("#skills");
+      await expect(part.getByRole("heading", { level: 2 })).toHaveText(skills.title);
+      await expect(part.getByRole("heading", { level: 3 })).toHaveText([skills.listTitle, education.title, education.languagesTitle]);
+      await expect(part.locator("dt").first()).toHaveText(skills.groups[0].name);
+      const [left, right] = await part.getByRole("heading", { level: 3 }).evaluateAll((all) => all.map((el) => ({ top: el.getBoundingClientRect().top, size: getComputedStyle(el).fontSize })));
+      expect(left).toEqual(right);
+    });
+
+    test("a project's button leaves room around its words", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(p.path);
+      for (const button of await page.locator("#projects a.dark-pill").all()) {
+        const [above, below] = await button.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el.querySelector("span")!.firstChild!);
+          const [words, box] = [range.getBoundingClientRect(), el.getBoundingClientRect()];
+          return [words.top - box.top, box.bottom - words.bottom];
+        });
+        expect(Math.min(above, below), await button.innerText()).toBeGreaterThanOrEqual(8);
+      }
+    });
+
+    test("a printed copy starts with who and where, and is short", async ({ page }) => {
+      await page.goto(p.path);
+      const address = page.getByText("balbboa.vercel.app · github.com/balbboa");
+      await expect(address).toBeHidden();
+      const pdf = (await page.pdf({ format: "A4" })).toString("latin1");
+      expect(pdf.match(/\/Type\s*\/Page\b(?!s)/g)!.length).toBeLessThanOrEqual(8);
+      await page.emulateMedia({ media: "print" });
+      await expect(address).toBeVisible();
+      await expect(address).toContainText("linkedin.com/in/balbboa");
+      const sizes = await page.locator("main :is(p, dt, dd, a, h1, h2, h3, h4)").evaluateAll((all) => all.filter((el) => el.checkVisibility() && el.textContent).map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     });
 
     test("reads in full on paper, with everything open and nothing pale", async ({ page }) => {
@@ -988,7 +1201,8 @@ for (const p of PAGES) {
       expect(inks).toEqual(["rgb(8, 48, 58) on rgba(0, 0, 0, 0)"]);
       await page.emulateMedia({ media: "screen" });
       await page.setViewportSize(test.info().project.use.viewport!);
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+      // Within a pixel: the height has a fraction, which may round either way.
+      await expect.poll(async () => Math.abs((await page.evaluate(() => document.documentElement.scrollHeight)) - height)).toBeLessThanOrEqual(1);
       await expect(page.locator("#projects details[open]")).toHaveCount(0);
     });
 
@@ -1020,7 +1234,9 @@ for (const p of PAGES) {
               const range = document.createRange();
               range.setStart(texts.currentNode, at);
               range.setEnd(texts.currentNode, at + 1);
-              const bottom = Math.round(range.getBoundingClientRect().bottom);
+              const { bottom: foot, height } = range.getBoundingClientRect();
+              if (!height) continue;
+              const bottom = Math.round(foot);
               lines.set(bottom, (lines.get(bottom) ?? 0) + 1);
             }
             const most = Math.max(...lines.values());

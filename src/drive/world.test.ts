@@ -26,12 +26,13 @@ const context = new Proxy({}, {
 vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
 vi.stubGlobal("Path2D", class {});
 
-function drive({ calm = false } = {}) {
+function drive({ calm = false, covered }: Pick<WorldOptions, "covered"> & { calm?: boolean } = {}) {
   const seen = { place: null as PlaceId | null, resting: false, drives: 0 };
   const world = createWorld({} as HTMLCanvasElement, {
     signs: Object.fromEntries(PLACES.map(({ id }) => [id, { text: "Novas Transportadoras", year: "2026" }])) as WorldOptions["signs"],
     fontFamily: "serif",
     calm,
+    covered,
     onPlace: (place) => (seen.place = place),
     onRest: (resting) => (seen.resting = resting),
     onDrive: () => seen.drives++,
@@ -63,8 +64,13 @@ describe("driving", () => {
     expect(met.filter(isProject)).toEqual(PLACES.map(({ id }) => id).filter(isProject).toReversed());
   });
 
-  it.each([["a phone", 360, 562, 112], ["a phone held sideways", 740, 272, 60], ["a desktop", 1440, 684, 68]])("names at most three places at once on %s, whole and apart", (_, width, height, buttons) => {
-    const { world, seen, goTo } = drive();
+  it.each([
+    ["a phone", 360, 562, 112, null],
+    ["a phone with a card open", 390, 641, 112, { left: 16, top: 72, width: 300, height: 112 }],
+    ["a phone held sideways", 740, 272, 60, null],
+    ["a desktop with a card open", 1440, 684, 68, { left: 24, top: 440, width: 384, height: 150 }],
+  ])("names at most three places at once on %s, whole and apart", (_, width, height, buttons, card) => {
+    const { world, seen, goTo } = drive({ covered: () => card });
     world.resize(width, height, 1);
     let most = 0;
     for (let z = START.z - 8; z > -56; z -= 2) {
@@ -87,10 +93,12 @@ describe("driving", () => {
         expect(x + w).toBeLessThanOrEqual(width);
         expect(y - h).toBeGreaterThan(buttons);
         expect(2 * h).toBeGreaterThan(25);
+        if (card) expect(x + w <= card.left + 0.01 || x - w >= card.left + card.width - 0.01 || y + h <= card.top + 0.01 || y - h >= card.top + card.height - 0.01, "clear of the card").toBe(true);
         for (const other of names.slice(i + 1)) expect(Math.abs(other.x - x) > other.w + w - 0.01 || Math.abs(other.y - y) > other.h + h - 0.01).toBe(true);
       }
     }
-    expect(most).toBeGreaterThan(1);
+    // Beside a card, a phone has room for one.
+    expect(most).toBeGreaterThan(card && width < 640 ? 0 : 1);
     expect(seen.drives).toBe(1);
   });
 

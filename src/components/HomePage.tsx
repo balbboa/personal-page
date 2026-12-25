@@ -3,7 +3,7 @@ import type { Content, Project, Role } from "@/content/types";
 import type { PlaceId } from "@/drive/terrain";
 import type { Locale } from "@/lib/i18n";
 import { LINKS } from "@/lib/links";
-import { personLd } from "@/lib/seo";
+import { personLd, SITE_URL } from "@/lib/seo";
 import { BuggyDrive, type Sign } from "./BuggyDrive";
 import { CopyEmail } from "./CopyEmail";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -18,10 +18,11 @@ const OLDER = 2022;
 const LEAD: readonly string[] = ["probatum", "devkit"];
 /** Sites in one language only. */
 const SPEAKS: Record<string, Locale> = { [LINKS.aferium]: "en", [LINKS.novas]: "pt", [LINKS.pje]: "pt" };
-const H2 = "text-4xl font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-5xl";
+/** Large words follow the width too, so that they still fit when the visitor enlarges the text. */
+const H2 = "text-[min(2.25rem,11.25vw)] font-extrabold leading-[1.05] tracking-[-0.025em] sm:text-5xl";
 
 export function HomePage({ locale, content }: { locale: Locale; content: Content }) {
-  const { nav, hero, drive, experience, projects, method, skills, education, contact } = content;
+  const { meta, nav, hero, drive, experience, projects, method, skills, education, contact } = content;
   /** Says so when a link leads to a site in the other language. */
   const foreign = (href: string) => (SPEAKS[href] && SPEAKS[href] !== locale ? projects.foreign : undefined);
   const places = {
@@ -57,6 +58,11 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
       </header>
 
       <main id="main">
+        <div className={`${WRAP} hidden pt-6 print:block`}>
+          <p className="text-3xl font-extrabold">Arthur Balboa</p>
+          <p className="mt-1 text-lg">{meta.jobTitle}, {contact.city}</p>
+          <p className="mt-1">{[LINKS.email, SITE_URL, LINKS.github, LINKS.linkedin].map((address) => address.replace(/^https:\/\/(www\.)?/, "")).join(" · ")}</p>
+        </div>
         <div className="bg-lagoon">
           <div className={`${WRAP} hero grid items-end gap-x-8`}>
             <div className="hero-words pb-10 pt-5 sm:pt-8">
@@ -83,7 +89,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
         <section id="drive" className="bg-petrol text-foam">
           <div className={`${WRAP} grid gap-x-12 gap-y-5 pb-10 pt-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-7`}>
             <h2 className={H2}>{drive.title}</h2>
-            <p className="max-w-[36rem] text-lg leading-relaxed text-mist lg:max-w-[35rem] lg:text-base lg:leading-normal">{drive.body}</p>
+            <p className="max-w-[36rem] text-lg leading-relaxed text-mist lg:max-w-[35rem] lg:text-base lg:leading-normal">{drive.body}<span className="max-sm:hidden"> {drive.bodyMore}</span></p>
           </div>
           <BuggyDrive copy={drive} places={places} />
         </section>
@@ -93,7 +99,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
           <div data-back />
           <ol className="mt-12 space-y-16">
             {experience.roles.map((role) => (
-              <li key={role.period} id={`role-${role.period.slice(0, 4)}`} tabIndex={-1} className="grid gap-x-10 gap-y-3 md:grid-cols-[11rem_minmax(0,1fr)]">
+              <li key={role.period} id={`role-${role.period.slice(0, 4)}`} tabIndex={-1} className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-3 md:grid-cols-[11rem_minmax(0,1fr)]">
                 <p className="text-lg font-semibold text-petrol-soft">{role.period}</p>
                 <div>
                   <h3 className="text-2xl font-bold tracking-tight">{role.title}</h3>
@@ -125,16 +131,16 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
             <h2 className={H2}>{projects.title}</h2>
             <ul className="mt-12 space-y-16 sm:space-y-20">
               {projects.items.map(({ image, link, ...item }) => image && link && (
-                <li key={item.id} id={`project-${item.id}`} tabIndex={-1} className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+                <li key={item.id} id={`project-${item.id}`} tabIndex={-1} className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                   {/* The button beside it is the same link, so this one is only for pointers. */}
                   <a href={link.href} target="_blank" rel="noopener" tabIndex={-1} aria-hidden="true" className="rounded-lg">
                     <ProjectPicture src={image.src} alt={`${link.label}. ${image.alt}`} />
                   </a>
                   <div>
                     <div className="flex items-center gap-x-3 min-[24rem]:gap-x-4">
-                      <BeachObject id={item.id} className="w-16 min-[24rem]:w-20" />
-                      <div>
-                        <h3 className="text-2xl font-extrabold tracking-tight min-[24rem]:text-3xl">{item.name}</h3>
+                      <BeachObject id={item.id} className="w-[min(4rem,20vw)] min-[24rem]:w-[min(5rem,20.5vw)]" />
+                      <div className="min-w-0">
+                        <h3 className="text-[min(1.5rem,7.5vw)] max-[24rem]:leading-[1.333] font-extrabold tracking-tight min-[24rem]:text-3xl">{item.name}</h3>
                         <p className="mt-1 text-lg font-semibold text-petrol-soft">{item.year}</p>
                       </div>
                     </div>
@@ -142,7 +148,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
                     <p className="mt-4 max-w-[36rem] text-lg leading-relaxed">{item.body}</p>
                     <p className="mt-3 text-petrol-soft">{item.stack}</p>
                     <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <OutLink className="dark-pill inline-flex min-h-12 items-center rounded-full px-6 font-bold hover:underline" href={link.href} label={link.label} newTab={newTab} />
+                      <OutLink className="dark-pill inline-flex min-h-12 items-center rounded-full px-[min(1.5rem,7.5vw)] py-2 font-bold wrap-anywhere hover:underline" href={link.href} label={link.label} newTab={newTab} />
                       {foreign(link.href) && <span>({foreign(link.href)})</span>}
                     </p>
                     <div data-back />
@@ -175,10 +181,11 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
         </section>
 
         <section id="skills">
-          <div className={`${WRAP} grid gap-x-16 gap-y-14 py-16 sm:py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}>
+          <div className={`${WRAP} grid gap-x-16 gap-y-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}>
+            <h2 className={`${H2} lg:col-span-2`}>{skills.title}</h2>
             <div>
-              <h2 className={H2}>{skills.title}</h2>
-              <dl className="mt-8 space-y-5">
+              <h3 className="text-2xl font-extrabold tracking-tight">{skills.listTitle}</h3>
+              <dl className="mt-6 space-y-5">
                 {skills.groups.map((group) => (
                   <div key={group.name} className="grid gap-x-6 gap-y-1 sm:grid-cols-[10rem_minmax(0,1fr)]">
                     <dt className="font-bold">{group.name}</dt>
@@ -188,7 +195,7 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
               </dl>
             </div>
             <div>
-              <h3 className="text-2xl font-extrabold tracking-tight lg:pt-3 lg:text-3xl">{education.title}</h3>
+              <h3 className="text-2xl font-extrabold tracking-tight">{education.title}</h3>
               <Facts items={education.items} />
               <h3 className="mt-10 text-2xl font-extrabold tracking-tight">{education.languagesTitle}</h3>
               <Facts items={education.languages} />
@@ -197,15 +204,15 @@ export function HomePage({ locale, content }: { locale: Locale; content: Content
         </section>
 
         <section id="contact" className="overflow-hidden bg-lagoon">
-          <div className={`${WRAP} grid items-end gap-x-8 lg:grid-cols-2`}>
+          <div className={`${WRAP} grid grid-cols-[minmax(0,1fr)] items-end gap-x-8 lg:grid-cols-2`}>
             <div className="pt-16 sm:pt-24 lg:pb-24">
-              <h2 className="text-4xl font-extrabold tracking-tight sm:text-6xl">{contact.title}</h2>
+              <h2 className="text-[min(2.25rem,11.25vw)] max-sm:leading-[1.111] font-extrabold tracking-tight sm:text-6xl">{contact.title}</h2>
               <p className="mt-4 max-w-[34rem] text-lg leading-relaxed">{contact.body}</p>
               <p className="mt-6 text-xl font-bold sm:text-3xl">
-                <a className="link inline-flex min-h-11 items-center" href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
+                <a className="link inline-flex min-h-11 items-center wrap-anywhere" href={`mailto:${LINKS.email}`}>{LINKS.email}</a>
               </p>
               <CopyEmail copy={contact} />
-              <p className="mt-3 flex gap-8 text-lg font-semibold">
+              <p className="mt-3 flex flex-wrap gap-x-8 text-lg font-semibold">
                 <OutLink className="link inline-flex min-h-11 items-center" href={LINKS.github} label={contact.github} newTab={newTab} />
                 <OutLink className="link inline-flex min-h-11 items-center" href={LINKS.linkedin} label={contact.linkedin} newTab={newTab} />
               </p>
@@ -230,7 +237,7 @@ function Points({ items, className }: { items: Role["points"]; className: string
               {point.figures.map((figure) => (
                 <div key={figure.label} className="flex flex-col-reverse justify-end">
                   <dt className="mt-1 max-w-[22rem] leading-snug">{figure.label}</dt>
-                  <dd className="whitespace-nowrap text-4xl font-extrabold tracking-tight sm:text-5xl">{figure.value}</dd>
+                  <dd className="whitespace-nowrap text-[min(2.25rem,11.25vw)] max-sm:leading-[1.111] font-extrabold tracking-tight sm:text-5xl">{figure.value}</dd>
                 </div>
               ))}
             </dl>
@@ -305,9 +312,9 @@ function NameAndYear({ name, year, className }: { name: string; year: string; cl
 function RowSummary({ item }: { item: Project }) {
   return (
     <>
-      <BeachObject id={item.id} className="w-16 sm:w-20" />
-      <div>
-        <h4 className="text-xl font-bold tracking-tight"><NameAndYear name={item.name} year={item.year} className="text-base" /></h4>
+      <BeachObject id={item.id} className="w-[min(4rem,20vw)] sm:w-20" />
+      <div className="min-w-0">
+        <h4 className="text-[min(1.25rem,6.25vw)] font-bold leading-[1.4] tracking-tight"><NameAndYear name={item.name} year={item.year} className="text-[min(1rem,5vw)]" /></h4>
         <p className="mt-0.5 leading-snug text-petrol-soft">{item.what}</p>
       </div>
     </>
@@ -321,8 +328,8 @@ function ProjectDetails({ item, early }: { item: Project; early?: string }) {
       <p className="mt-2 max-w-[36rem] text-petrol-soft">{item.stack}</p>
       {item.early && <p className="mt-2">{early}</p>}
       {item.access && <p className="mt-2 max-w-[34rem]">{item.access}</p>}
-      {item.see && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={item.see.href}>{item.see.label}</a>}
-      {item.ask && <a className="link mt-1 inline-flex min-h-11 items-center font-bold" href={`mailto:${LINKS.email}?subject=${encodeURIComponent(item.ask.subject)}`}>{item.ask.label}</a>}
+      {item.see && <a className="link mt-1 inline-flex min-h-11 items-center font-bold wrap-anywhere" href={item.see.href}>{item.see.label}</a>}
+      {item.ask && <a className="link mt-1 inline-flex min-h-11 items-center font-bold wrap-anywhere" href={`mailto:${LINKS.email}?subject=${encodeURIComponent(item.ask.subject)}`}>{item.ask.label}</a>}
     </>
   );
 }
@@ -338,8 +345,8 @@ function ProjectRows({ items, early, foreign, newTab = "", className }: { items:
               <Image src={item.image.src} alt={item.image.alt} width={1056} height={400} sizes="(min-width: 768px) 640px, 70vw" className="mt-4 h-auto w-full max-w-[40rem] rounded-lg" />
             )}
           </ProjectRow>
-          {item.link && <OutLink className="link -mt-2 mb-2 ml-20 inline-flex min-h-11 items-center font-bold sm:ml-26 [details[open]+&]:-mt-6 [details[open]+&]:flex [details[open]+&]:w-fit" href={item.link.href} label={item.link.label} note={foreign?.(item.link.href)} newTab={newTab} />}
-          <div data-back className="pl-20 sm:pl-26" />
+          {item.link && <OutLink className="link -mt-2 mb-2 ml-[min(5rem,25vw)] inline-flex min-h-11 items-center font-bold sm:ml-26 [details[open]+&]:-mt-6 [details[open]+&]:flex [details[open]+&]:w-fit" href={item.link.href} label={item.link.label} note={foreign?.(item.link.href)} newTab={newTab} />}
+          <div data-back className="pl-[min(5rem,25vw)] sm:pl-26" />
         </li>
       ))}
     </ul>
@@ -349,7 +356,7 @@ function ProjectRows({ items, early, foreign, newTab = "", className }: { items:
 /** In full, side by side. On phones they take one line each, like the rest. */
 function LeadProjects({ items }: { items: readonly Project[] }) {
   return (
-    <ul className="mt-6 grid gap-x-12 gap-y-11 border-mist max-sm:divide-y max-sm:divide-mist max-sm:gap-0 max-sm:border-y sm:mt-8 lg:grid-cols-2">
+    <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-11 border-mist max-sm:divide-y max-sm:divide-mist max-sm:gap-0 max-sm:border-y sm:mt-8 lg:grid-cols-2">
       {items.map((item) => (
         <li key={item.id} id={`project-${item.id}`} tabIndex={-1}>
           <ProjectRow id={`project-${item.id}`} className="sm:hidden" summary={<RowSummary item={item} />}>
@@ -363,7 +370,7 @@ function LeadProjects({ items }: { items: readonly Project[] }) {
               <ProjectDetails item={item} />
             </div>
           </div>
-          <div data-back className="pl-20 sm:pl-34" />
+          <div data-back className="pl-[min(5rem,25vw)] sm:pl-34" />
         </li>
       ))}
     </ul>

@@ -73,7 +73,9 @@ export function hillHeight(x: number, z: number) {
 }
 
 /** The bald strip of sand that names the hill: narrow at the beach, wide at the top, and down the far side. */
-export const isBald = (x: number, z: number) => Math.abs(x - BALD_X) < 5 + (8 * hillHeight(x, z)) / PEAK;
+export const isBald = (x: number, z: number) => intoBald(x, z) > 0;
+/** How far inside the strip a point is: less than 0 outside it. */
+export const intoBald = (x: number, z: number) => 5 + (8 * hillHeight(x, z)) / PEAK - Math.abs(x - BALD_X);
 
 export function groundHeight(x: number, z: number) {
   const inland = x - shoreX(z);

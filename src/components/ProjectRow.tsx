@@ -3,14 +3,35 @@
 import { type ReactNode, useEffect } from "react";
 
 /** Opens the entry an address points to, if it is a closed row, and moves the focus there. */
-export function reveal(hash: string) {
+export function reveal(hash: string, open = true) {
   const entry = document.getElementById(hash.slice(1));
   const row = entry?.querySelector<HTMLDetailsElement>(":scope > details");
-  if (row) row.open = true;
+  if (row && open) row.open = true;
   // On wide screens some entries show in full, and their row is out of sight.
   const summary = row?.offsetParent ? row.querySelector("summary") : null;
   // After the browser has followed the link, which moves the focus by itself.
   setTimeout(() => (summary ?? entry)?.focus({ preventScroll: true }));
+}
+
+const CLOSED = "closed-row";
+
+/** The page in the other language finds a row closed if it was closed here. Without storage it opens, as from any link. */
+export function keepClosed(id: string) {
+  const row = document.getElementById(id)?.querySelector<HTMLDetailsElement>(":scope > details");
+  try {
+    if (row?.offsetParent && !row.open) sessionStorage.setItem(CLOSED, id);
+    else sessionStorage.removeItem(CLOSED);
+  } catch {}
+}
+
+function wasClosed(id: string) {
+  try {
+    const closed = sessionStorage.getItem(CLOSED) === id;
+    if (closed) sessionStorage.removeItem(CLOSED);
+    return closed;
+  } catch {
+    return false;
+  }
 }
 
 /** Points down while its row is closed. The row is the `group`. */
@@ -38,7 +59,7 @@ export function NewTab({ label }: { label: string }) {
 export function ProjectRow({ id, summary, children, className = "" }: { id: string; summary: ReactNode; children: ReactNode; className?: string }) {
   useEffect(() => {
     const follow = () => window.location.hash === `#${id}` && reveal(window.location.hash);
-    follow();
+    if (window.location.hash === `#${id}`) reveal(window.location.hash, !wasClosed(id));
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, [id]);
@@ -49,7 +70,7 @@ export function ProjectRow({ id, summary, children, className = "" }: { id: stri
         {summary}
         <Chevron className="ml-auto" />
       </summary>
-      <div className="pb-6 pl-20 sm:pl-26">{children}</div>
+      <div className="pb-6 pl-[min(5rem,25vw)] sm:pl-26">{children}</div>
     </details>
   );
 }

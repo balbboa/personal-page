@@ -46,7 +46,7 @@ export function SectionNav({ copy }: { copy: Content["nav"] }) {
 
   return (
     <nav aria-label={copy.label} className="flex max-lg:order-last max-lg:-mx-5 max-lg:w-[calc(100%+2.5rem)] sm:max-lg:-mx-8 sm:max-lg:w-[calc(100%+4rem)] lg:-mr-1.5 lg:gap-x-3">
-      <ul ref={row} className="section-row flex min-w-0 overflow-x-auto pl-4 pr-3 sm:gap-x-2 sm:pl-6.5 sm:pr-2 lg:gap-x-3 lg:overflow-visible lg:px-0">
+      <ul ref={row} className="section-row flex min-w-0 overflow-x-auto pl-4 pr-[var(--fade)] sm:gap-x-2 sm:pl-6.5 sm:pr-2 lg:gap-x-3 lg:overflow-visible lg:px-0">
         {SECTIONS.filter((id) => id !== "contact").map((id) => (
           <li key={id}>
             {/* The keyboard gets the whole link in view. A press must not move the row under the finger. */}

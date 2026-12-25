@@ -32,7 +32,8 @@ export const en: Content = {
   },
   drive: {
     title: "Take my buggy for a drive",
-    body: "This is Ponta Negra beach in Natal, my hometown. My projects stand along the sand in the order I made them, from the oldest to the newest, at the foot of Morro do Careca. The hill and the sea are yours to explore too. The real hill has been closed to climbers since 1997, to protect the dune.",
+    body: "This is Ponta Negra beach in Natal, my hometown. My projects stand along the sand in the order I made them, from the oldest to the newest, at the foot of Morro do Careca.",
+    bodyMore: "The hill and the sea are yours to explore too. The real hill has been closed to climbers since 1997, to protect the dune.",
     posterAlt: "A driver with curly hair, glasses and a tattooed arm in a red beach buggy on Ponta Negra beach, with projects standing along the sand and Morro do Careca behind",
     start: "Start driving",
     loading: "Loading the beach",
@@ -264,7 +265,7 @@ export const en: Content = {
         stack: "Flutter, Dart, Spring Boot",
         link: { href: LINKS.pje, label: "Visit PJe Mobile 2" },
         access: "Built at TRF5 by four developers, including me, and a project manager",
-        see: { href: "#experience", label: "See what I built" },
+        see: { href: "#role-2021", label: "See what I built" },
         image: null,
       },
       {
@@ -314,10 +315,12 @@ export const en: Content = {
   },
   skills: {
     title: "Skills and education",
+    listTitle: "Skills",
     groups: [
+      { name: "In my current job", items: "PHP and Laravel, Vue, MySQL, Kubernetes, Claude Code" },
       { name: "Backend", items: "PHP and Laravel, Python (FastAPI, Django, SQLAlchemy, Celery), Node.js, REST APIs, queues, multi-tenancy" },
       { name: "Data", items: "MySQL, PostgreSQL, Redis, Prisma, query tuning" },
-      { name: "Frontend and mobile", items: "Vue, React, Next.js, Angular, TypeScript, JavaScript, HTML and CSS, Tailwind, Bootstrap, Flutter" },
+      { name: "Frontend and mobile", items: "Vue, React, Next.js, Angular, TypeScript, JavaScript, Tailwind, Flutter" },
       { name: "AI", items: "Claude Code skills and hooks, LLM agents, retrieval over pgvector, prompt injection defences" },
       { name: "Integrations", items: "SAP, Marketo, Solace, SOAP, Stripe" },
       { name: "Delivery and security", items: "Docker, Kubernetes, GitLab CI, GitHub Actions, Azure, AWS S3, Vercel, Sentry, Playwright, PHPUnit, pytest, static analysis" },
@@ -339,6 +342,7 @@ export const en: Content = {
   },
   contact: {
     title: "Say hello",
+    city: "Natal, Brazil",
     body: "I’m open to full-time roles and to freelance or contract work. Questions about something here, or a slow system to compare notes on, are welcome too. Email is best.",
     personal: "Away from work, I’m in Natal with my wife and our dog, never far from the sea.",
     github: "GitHub",

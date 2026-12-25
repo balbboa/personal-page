@@ -21,6 +21,8 @@ const START = "min-h-14 rounded-full px-9 text-xl [@media(max-height:30rem)]:min
 /** A drivable scene over a still picture. The 3D code is fetched only when the visitor gets close to it. */
 export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: Record<PlaceId, Sign> }) {
   const [status, setStatus] = useState<Status>("idle");
+  /** On phones the scene takes more of the screen once it has been driven. Not before: that would move the page under those reading on. */
+  const [grown, setGrown] = useState(false);
   /** The opening card goes away for good once somewhere has been visited. */
   const [settled, setSettled] = useState(false);
   const [resting, setResting] = useState(false);
@@ -45,6 +47,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
   const button = useRef<HTMLButtonElement>(null);
   const instead = useRef<HTMLAnchorElement>(null);
   const game = useRef<Game | null>(null);
+  const message = useRef<HTMLDivElement>(null);
   const starting = useRef(false);
   /** Whether the visitor is at the scene, and not reading further down, when its state changes. */
   const wasHere = useRef(false);
@@ -106,6 +109,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
           signs: Object.fromEntries(Object.entries(places).flatMap(([id, { sign, year }]) => (sign ? [[id, { text: sign, year }]] : []))) as Partial<Record<PlaceId, SignText>>,
           fontFamily: getComputedStyle(canvas.current).fontFamily,
           calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          covered: () => message.current && { left: message.current.parentElement!.offsetLeft, top: message.current.parentElement!.offsetTop + message.current.offsetTop, width: message.current.offsetWidth, height: message.current.offsetHeight },
           onPlace: (next) => {
             setPlace(next);
             if (next) setSettled(true);
@@ -127,6 +131,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
       if (!wasHere.current) return setStatus("paused");
     }
     game.current.start();
+    setGrown(true);
     setStatus("running");
   }
 
@@ -241,7 +246,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
         if (event.detail && own && event.target !== canvas.current) event.stopPropagation();
       }}
       onKeyDown={(event) => running && event.key === "Escape" && stop()}
-      className="relative h-[min(76svh,46rem)] min-h-[min(26rem,calc(100svh-6rem))] [@media(max-height:30rem)]:h-[calc(100svh-1rem)] overflow-hidden bg-lagoon text-petrol"
+      className={`relative h-[min(76svh,46rem)] ${grown ? "" : "max-sm:h-[60svh]"} min-h-[min(26rem,calc(100svh-6rem))] [@media(max-height:30rem)]:h-[calc(100svh-1rem)] overflow-hidden bg-lagoon text-petrol`}
     >
       <canvas
         key={attempt}
@@ -262,7 +267,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
       </noscript>
 
       {!running && (
-        <div data-demo className={`absolute inset-0 flex flex-col items-center justify-end p-6 pb-10 sm:pb-14 ${status === "paused" ? "bg-petrol/45" : status === "idle" || status === "loading" ? "start-spot" : ""} ${hydrated ? "" : "invisible"}`}>
+        <div data-demo className={`absolute inset-0 flex flex-col items-center p-6 pb-10 sm:pb-14 ${status === "idle" || status === "loading" ? "start-spot" : `justify-end-safe overflow-y-auto ${status === "paused" ? "bg-petrol/45" : ""}`} ${hydrated ? "" : "invisible"}`}>
           {status === "failed" && (
             <p role="alert" className="mb-4 max-w-[34rem] rounded-2xl bg-foam px-6 py-4 text-lg">
               {problem === "download" ? copy.offline : copy.failed}
@@ -312,7 +317,7 @@ export function BuggyDrive({ copy, places }: { copy: Content["drive"]; places: R
                 <span className="pointer-coarse:hidden">{copy.looking.keys}</span>
                 <span className="hidden pointer-coarse:inline">{copy.looking.touch}</span>
               </p>}
-            {card && !(opening && looking) && <div key={card.title + card.body} className={`drive-card w-fit rounded-2xl bg-foam px-5 py-4 [@media(max-height:35rem)]:py-2 ${looking ? "max-sm:hidden [@media(max-height:40rem)]:hidden" : ""}`}>
+            {card && !(opening && looking) && <div ref={message} key={card.title + card.body} className={`drive-card w-fit rounded-2xl bg-foam px-5 py-4 [@media(max-height:35rem)]:py-2 ${looking ? "max-sm:hidden [@media(max-height:40rem)]:hidden" : ""}`}>
               {!brief && (
                 <div className={opening ? "[@media(max-height:40rem)]:hidden" : undefined}>
                   <p className="text-xl font-extrabold tracking-tight">

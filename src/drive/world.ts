@@ -42,6 +42,8 @@ export interface WorldOptions {
   fontFamily: string;
   /** Reduced motion: no flying sand, no speed zoom and no opening camera move. */
   calm: boolean;
+  /** What the page shows over the picture, in CSS pixels from its top left: no name may show behind it. */
+  covered?: () => { left: number; top: number; width: number; height: number } | null;
   onPlace: (place: PlaceId | null) => void;
   /** The buggy has been still for a while, or is off again. */
   onRest: (resting: boolean) => void;
@@ -278,6 +280,10 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
     const { 0: perWidth, 5: perHeight } = camera.projectionMatrix.elements;
     const reach = ({ sign }: { sign: Sprite }) => Math.hypot(position.x - sign.position.x, position.z - sign.position.z);
     const shown: { x: number; y: number; w: number; h: number }[] = [];
+    const card = options.covered?.();
+    const viewWidth = viewHeight * camera.aspect;
+    const behind = (x: number, y: number, w: number, h: number) =>
+      !!card && Math.abs((2 * card.left + card.width) / viewWidth - 1 - x) < card.width / viewWidth + w && Math.abs(1 - (2 * card.top + card.height) / viewHeight - y) < card.height / viewHeight + h;
     for (const plate of signs.toSorted((a, b) => reach(a) - reach(b))) {
       const { sign, size, from, to } = plate;
       const distance = reach(plate);
@@ -289,7 +295,7 @@ export function createWorld(canvas: HTMLCanvasElement, options: WorldOptions) {
       const x = clamp(at.x, w - 0.97, 0.97 - w);
       const y = Math.min(at.y, 1 - (2 * (camera.aspect < 1 ? CONTROLS.tall : CONTROLS.wide)) / viewHeight - h);
       sign.center.set(0.5 - (x - at.x) / (2 * w), 0.5 - (y - at.y) / (2 * h));
-      sign.visible = !resting && inView && shown.length < NAMES && shown.every((other) => Math.abs(other.x - x) > other.w + w || Math.abs(other.y - y) > other.h + h);
+      sign.visible = !resting && inView && shown.length < NAMES && !behind(x, y, w, h) && shown.every((other) => Math.abs(other.x - x) > other.w + w || Math.abs(other.y - y) > other.h + h);
       if (sign.visible) shown.push({ x, y, w, h });
     }
   }

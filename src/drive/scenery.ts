@@ -5,7 +5,7 @@ import {
 } from "three";
 import { buildSurfer } from "./eggs";
 import { bake, buildPalm, COLORS, paint, put } from "./models";
-import { clamp, groundHeight, hillHeight, isBald, PLACES, placeOf, shoreX, WATER, WORLD } from "./terrain";
+import { clamp, groundHeight, hillHeight, intoBald, isBald, PLACES, placeOf, shoreX, WATER, WORLD } from "./terrain";
 import { SURF, WAVE_GLSL } from "./waves";
 
 const SIZE = 560;
@@ -242,6 +242,8 @@ function buildGround() {
   const ochre = new Color(0xcf9565);
   const color = new Color();
   const colors: number[] = [];
+  /** For each point, how far inside the bald strip it is, and how shaded the sand is there. */
+  const strip: number[] = [];
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i);
     const z = position.getZ(i);
@@ -250,8 +252,8 @@ function buildGround() {
     const patch = Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27);
     position.setY(i, y);
     const slope = groundHeight(x + 1, z - 0.8) - y;
-    if (hill > 1.3 && isBald(x, z)) color.copy(white).lerp(sandShade, clamp(slope * 0.35, 0, 0.35));
-    else if (isCliff(x, z, hill)) color.copy(cliff).lerp(ochre, clamp(0.35 + patch * 0.6, 0, 0.8));
+    strip.push(Math.min(intoBald(x, z) + 0.6 * Math.sin(z * 0.42) + 0.4 * Math.sin(z * 0.23 + x), hill - 1.3), clamp(slope * 0.35, 0, 0.35));
+    if (isCliff(x, z, hill)) color.copy(cliff).lerp(ochre, clamp(0.35 + patch * 0.6, 0, 0.8));
     else if (hill > 1.6 || x > 58) color.copy(green).lerp(darkGreen, 0.5 + patch * 0.5);
     else {
       color.copy(sand).lerp(sandShade, clamp(0.25 + slope * 1.1, 0, 0.9));
@@ -262,8 +264,20 @@ function buildGround() {
     colors.push(color.r, color.g, color.b);
   }
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("strip", new Float32BufferAttribute(strip, 2));
   geometry.computeVertexNormals();
-  const ground = new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
+  const material = new MeshLambertMaterial({ vertexColors: true });
+  // The strip is coloured for each pixel: from point to point, its edge would show the steps of the mesh.
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { stripLight: { value: white }, stripShade: { value: sandShade } });
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 strip;\nvarying vec2 vStrip;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStrip = strip;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 stripLight, stripShade;\nvarying vec2 vStrip;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat soft = max(fwidth(vStrip.x), .12);\ndiffuseColor.rgb = mix(diffuseColor.rgb, mix(stripLight, stripShade, vStrip.y), smoothstep(-soft, soft, vStrip.x));");
+  };
+  const ground = new Mesh(geometry, material);
   ground.receiveShadow = true;
   return ground;
 }

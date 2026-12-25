@@ -45,6 +45,8 @@ export interface Content {
   drive: {
     title: string;
     body: string;
+    /** The rest of it, where there is room. */
+    bodyMore: string;
     posterAlt: string;
     start: string;
     loading: string;
@@ -84,7 +86,8 @@ export interface Content {
   /** Newest first, which is also their order on the beach. */
   projects: { title: string; more: string; /** Beside the name of a project that has only started. */ early: string; older: string; /** Beside a link to a site in the other language. */ foreign: string; items: readonly Project[] };
   method: { title: string; body: string; steps: readonly { title: string; body: string }[] };
-  skills: { title: string; groups: readonly { name: string; items: string }[] };
+  /** `title` heads the education too. */
+  skills: { title: string; listTitle: string; groups: readonly { name: string; items: string }[] };
   education: { title: string; items: readonly { name: string; detail: string }[]; languagesTitle: string; languages: readonly { name: string; detail: string }[] };
-  contact: { title: string; body: string; personal: string; github: string; linkedin: string; copy: string; copied: string; copyFailed: string };
+  contact: { title: string; /** At the top of a printed copy. */ city: string; body: string; personal: string; github: string; linkedin: string; copy: string; copied: string; copyFailed: string };
 }
