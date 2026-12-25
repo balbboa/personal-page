@@ -161,6 +161,11 @@ summary:active .row-title {
 }
 
 /* What a link or the keyboard can reach stops below the header. On the page itself, this would also move it for links inside the header. */
+/* A word wider than its column breaks, instead of running off the page: with the text enlarged, some are. */
+main {
+  overflow-wrap: break-word;
+}
+
 main,
 main :is([id], a, button, summary) {
   scroll-margin-top: var(--header);
@@ -172,7 +177,19 @@ main :is([id], a, button, summary) {
 }
 @media (width < 40rem) {
   .section-row {
-    mask-image: linear-gradient(90deg, #000 calc(100% - 0.75rem), transparent);
+    --fade: 0.75rem;
+    mask-image: linear-gradient(90deg, #000 calc(100% - var(--fade)), transparent);
+  }
+}
+/* Where a label is cut at the end, the fade is long enough to be seen on it. Portuguese labels are longer. */
+@media (width < 20.5rem) {
+  .section-row {
+    --fade: 1.75rem;
+  }
+}
+@media (width < 23.4375rem) {
+  :lang(pt) .section-row {
+    --fade: 1.75rem;
   }
 }
 
@@ -284,6 +301,15 @@ main :is([id], a, button, summary) {
 
 /* On paper or as a PDF: dark text, everything open, and nothing that only works on a screen. */
 @media print {
+  html {
+    font-size: 75%;
+  }
+  .hero h1 {
+    font-size: 2.25rem;
+  }
+  .hero img {
+    width: 9rem;
+  }
   body,
   main * {
     color: var(--color-petrol) !important;
@@ -313,6 +339,41 @@ main :is([id], a, button, summary) {
     padding-inline: 0;
     text-decoration: underline;
   }
+  /* On paper a link is only its address. */
+  main a[target]:not([aria-hidden])::after {
+    content: " " attr(href);
+    margin-inline-start: 0.4em;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  /* Projects with a picture: it stands beside the text. */
+  #projects > div > ul:first-of-type {
+    margin-top: 1.5rem;
+  }
+  #projects > div > ul:first-of-type > li {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 2rem;
+    margin-block: 0 1.5rem;
+  }
+  #experience > ol > li {
+    margin-block: 0 2rem;
+  }
+  #experience .results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 2rem;
+  }
+  #experience .results > div {
+    margin: 0;
+  }
+  #contact > div {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  }
+  #method ol {
+    margin-top: 1.5rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
   h2,
   h3,
   h4 {
@@ -329,6 +390,6 @@ main :is([id], a, button, summary) {
   }
   main section > div,
   #experience {
-    padding-block: 1.5rem;
+    padding-block: 1rem;
   }
 }

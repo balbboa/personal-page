@@ -3,6 +3,7 @@
 import type { Content } from "@/content/types";
 import { HREFLANG, PATHS, type Locale } from "@/lib/i18n";
 import { readingPlace } from "@/lib/reading-section";
+import { keepClosed } from "./ProjectRow";
 
 const SLOT = "flex h-11 items-center px-0.5 rounded-full";
 const RAISED = "flex h-9 items-center gap-1.5 rounded-full px-2 text-sm font-bold uppercase lg:px-2.5";
@@ -36,6 +37,8 @@ export function LanguageSwitch({ locale, copy }: { locale: Locale; copy: Content
             className={`group ${SLOT} focus-visible:outline-foam focus-visible:-outline-offset-4`}
             onClick={(event) => {
               const place = readingPlace();
+              // Into a new tab, this one stays, and must not remember it.
+              if (!event.ctrlKey && !event.metaKey && !event.shiftKey) keepClosed(place);
               event.currentTarget.href = place ? `${PATHS[language]}#${place}` : PATHS[language];
             }}
           >

@@ -32,7 +32,8 @@ export const pt: Content = {
   },
   drive: {
     title: "Dê uma volta no meu buggy",
-    body: "Esta é a praia de Ponta Negra, em Natal, minha cidade. Meus projetos estão na areia na ordem em que os fiz, do mais antigo ao mais novo, que fica ao pé do Morro do Careca. O morro e o mar também são seus para explorar. Na vida real, subir o morro é proibido desde 1997, para proteger a duna.",
+    body: "Esta é a praia de Ponta Negra, em Natal, minha cidade. Meus projetos estão na areia na ordem em que os fiz, do mais antigo ao mais novo, que fica ao pé do Morro do Careca.",
+    bodyMore: "O morro e o mar também são seus para explorar. Na vida real, subir o morro é proibido desde 1997, para proteger a duna.",
     posterAlt: "Um motorista de cabelo cacheado, óculos e braço tatuado em um buggy vermelho na praia de Ponta Negra, com projetos ao longo da areia e o Morro do Careca ao fundo",
     start: "Começar a dirigir",
     loading: "Carregando a praia",
@@ -264,7 +265,7 @@ export const pt: Content = {
         stack: "Flutter, Dart, Spring Boot",
         link: { href: LINKS.pje, label: "Visitar o PJe Mobile 2" },
         access: "Feito no TRF5 por quatro desenvolvedores, eu entre eles, e um gerente de projeto",
-        see: { href: "#experience", label: "Ver o que construí" },
+        see: { href: "#role-2021", label: "Ver o que construí" },
         image: null,
       },
       {
@@ -314,10 +315,12 @@ export const pt: Content = {
   },
   skills: {
     title: "Habilidades e formação",
+    listTitle: "Habilidades",
     groups: [
+      { name: "No trabalho atual", items: "PHP e Laravel, Vue, MySQL, Kubernetes, Claude Code" },
       { name: "Backend", items: "PHP e Laravel, Python (FastAPI, Django, SQLAlchemy, Celery), Node.js, APIs REST, filas, sistemas multi-tenant" },
       { name: "Dados", items: "MySQL, PostgreSQL, Redis, Prisma, otimização de consultas" },
-      { name: "Frontend e mobile", items: "Vue, React, Next.js, Angular, TypeScript, JavaScript, HTML e CSS, Tailwind, Bootstrap, Flutter" },
+      { name: "Frontend e mobile", items: "Vue, React, Next.js, Angular, TypeScript, JavaScript, Tailwind, Flutter" },
       { name: "IA", items: "Skills e hooks do Claude Code, agentes com LLM, busca com pgvector, defesas contra prompt injection" },
       { name: "Integrações", items: "SAP, Marketo, Solace, SOAP, Stripe" },
       { name: "Entrega e segurança", items: "Docker, Kubernetes, GitLab CI, GitHub Actions, Azure, AWS S3, Vercel, Sentry, Playwright, PHPUnit, pytest, análise estática" },
@@ -339,6 +342,7 @@ export const pt: Content = {
   },
   contact: {
     title: "Vamos conversar",
+    city: "Natal, Brasil",
     body: "Estou aberto a vagas em tempo integral e a trabalhos como freelancer ou por contrato. Dúvidas sobre algo daqui ou ideias sobre um sistema lento também são bem-vindas. E-\u2060mail é o melhor caminho.",
     personal: "Fora do trabalho, estou em Natal com minha esposa e nossa cachorrinha, sempre perto do mar.",
     github: "GitHub",
